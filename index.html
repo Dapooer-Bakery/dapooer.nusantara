@@ -2100,10 +2100,75 @@ function cloudRefreshUI(){
     const act=document.querySelector('.nav button.active');if(act&&act.dataset.page==='history')loadHistory();
   }catch(e){console.error(e)}
 }
+function cloudBackupLocal(why){
+  try{
+    if(!cloudHasActivity(state)&&(state.products||[]).length<1)return;
+    const cur=JSON.stringify(state);
+    const ring=[0,1,2].map(i=>{try{return JSON.parse(localStorage.getItem('bakery_bk_'+i)||'null')}catch(e){return null}});
+    if(ring.some(r=>r&&r.data===cur))return;
+    let slot=ring.findIndex(r=>!r);
+    if(slot<0){let o=0;ring.forEach((r,i)=>{if(r.at<ring[o].at)o=i});slot=o}
+    localStorage.setItem('bakery_bk_'+slot,JSON.stringify({at:Date.now(),why:why||'',data:cur}));
+  }catch(e){}
+}
 function cloudApply(ns){
+  cloudBackupLocal('before cloud update');
   CLOUD.applying=true;
   try{state=cloudNormalize(ns);localStorage.setItem('bakeryState_v5',JSON.stringify(state))}finally{CLOUD.applying=false}
   cloudRefreshUI();
+}
+function cloudCount(s){const inv=Object.values(s.inventory||{}).filter(cloudDayHasData).length;return (s.products||[]).length+' products, '+inv+' days with stock, '+(s.orders||[]).length+' orders, '+(s.transfers||[]).length+' transfers'}
+function cloudShrinks(a,b){
+  const ia=Object.values(a.inventory||{}).filter(cloudDayHasData).length,ib=Object.values(b.inventory||{}).filter(cloudDayHasData).length;
+  const pa=(a.products||[]).length,pb=(b.products||[]).length;
+  const oa=(a.orders||[]).length+(a.transfers||[]).length,ob=(b.orders||[]).length+(b.transfers||[]).length;
+  return (ia>=3&&ib<ia*0.5)||(pa>=10&&pb<pa*0.5)||(oa>=5&&ob<oa*0.5);
+}
+function cloudBkName(t){const d=new Date(t);const z=n=>String(n).padStart(2,'0');return 'bk_'+d.getUTCFullYear()+z(d.getUTCMonth()+1)+z(d.getUTCDate())+'_'+z(Math.floor(d.getUTCHours()/6)*6)}
+async function cloudBackupRemote(){
+  if(!CLOUD.last.length)return;
+  const col=CLOUD.db.collection(CLOUD.coll),name=cloudBkName(Date.now());
+  if(CLOUD.bkDone===name)return;
+  const m=await col.doc(name+'_meta').get();
+  CLOUD.bkDone=name;
+  if(m.exists)return;
+  const b=CLOUD.db.batch();
+  CLOUD.last.forEach((c,i)=>b.set(col.doc(name+'_c'+String(i).padStart(4,'0')),{d:c,i,bk:true}));
+  b.set(col.doc(name+'_meta'),{n:CLOUD.last.length,at:Date.now(),bk:true});
+  await b.commit();
+  /* tidy: drop backups older than 5 days */
+  const old=cloudBkName(Date.now()-5*864e5-21600e3*0);
+  for(let h=0;h<24;h+=6){
+    const nm=old.slice(0,12)+String(h).padStart(2,'0');
+    try{const om=await col.doc(nm+'_meta').get();if(om.exists){const bb=CLOUD.db.batch();for(let i=0;i<om.data().n;i++)bb.delete(col.doc(nm+'_c'+String(i).padStart(4,'0')));bb.delete(col.doc(nm+'_meta'));await bb.commit()}}catch(e){}
+  }
+}
+async function cloudRestoreMenu(){
+  if(!CLOUD.on||!CLOUD.user||!CLOUD.ready){alert('Sign in first.');return}
+  const col=CLOUD.db.collection(CLOUD.coll),opts=[];
+  cloudStatus('☁ Looking for backups…');
+  for(let k=0;k<20;k++){
+    const nm=cloudBkName(Date.now()-k*21600e3);
+    if(opts.some(o=>o.nm===nm))continue;
+    try{const m=await col.doc(nm+'_meta').get();if(m.exists)opts.push({nm,n:m.data().n,at:m.data().at})}catch(e){}
+  }
+  cloudStatus('☁ Synced','ok');
+  const local=[0,1,2].map(i=>{try{return JSON.parse(localStorage.getItem('bakery_bk_'+i)||'null')}catch(e){return null}}).filter(Boolean).sort((a,b)=>b.at-a.at);
+  const lines=[];opts.forEach(o=>lines.push({label:'CLOUD backup · '+new Date(o.at).toLocaleString(),o}));
+  local.forEach(l=>lines.push({label:'THIS DEVICE backup · '+new Date(l.at).toLocaleString(),l}));
+  if(!lines.length){alert('No backups found yet.');return}
+  const pick=prompt('Choose a backup to restore (type the number):\n\n'+lines.map((x,i)=>(i+1)+'.  '+x.label).join('\n'));
+  const x=lines[(parseInt(pick,10)||0)-1];if(!x)return;
+  let data;
+  try{
+    if(x.l)data=JSON.parse(x.l.data);
+    else{const docs=await Promise.all(Array.from({length:x.o.n},(_,i)=>col.doc(x.o.nm+'_c'+String(i).padStart(4,'0')).get()));data=JSON.parse(docs.map(d=>d.data().d).join(''))}
+  }catch(e){alert('Could not read that backup.');return}
+  if(!confirm('Restore this backup?\n\nIt contains: '+cloudCount(data)+'\n\nIt will replace the data on ALL devices.'))return;
+  cloudBackupLocal('before restore');
+  state=cloudNormalize(data);saveState();cloudRefreshUI();
+  try{await cloudPush(true)}catch(e){}
+  alert('Backup restored.');
 }
 function cloudDocId(i){return 'c'+String(i).padStart(4,'0')}
 async function cloudPull(meta){
@@ -2121,6 +2186,18 @@ async function cloudPush(force){
   for(let i=0;i<json.length;i+=CLOUD.chunk)chunks.push(json.slice(i,i+CLOUD.chunk));
   if(!chunks.length)chunks.push('');
   if(!force&&chunks.length===CLOUD.last.length&&chunks.every((c,i)=>c===CLOUD.last[i]))return;
+  /* safety 1: never silently replace a big cloud database with a much smaller one */
+  if(CLOUD.last.length){
+    let prev=null;try{prev=JSON.parse(CLOUD.last.join(''))}catch(e){}
+    if(prev&&cloudShrinks(prev,state)){
+      cloudBackupLocal('before overwrite warning');
+      if(!confirm('WARNING: this would replace the cloud data with much LESS data.\n\nCloud now: '+cloudCount(prev)+'\nThis device: '+cloudCount(state)+'\n\nOK = replace the cloud data (a backup copy is kept)\nCancel = keep the cloud data and load it here')){
+        cloudApply(prev);cloudRefreshUI();return;
+      }
+    }
+  }
+  /* safety 2: keep a copy of what is in the cloud before it is overwritten (one per 6 hours, last 5 days) */
+  try{await cloudBackupRemote()}catch(e){console.warn('cloud backup skipped',e)}
   const b=CLOUD.db.batch();
   chunks.forEach((c,i)=>{if(force||CLOUD.last[i]!==c)b.set(col.doc(cloudDocId(i)),{d:c,i})});
   for(let i=chunks.length;i<CLOUD.last.length;i++)b.delete(col.doc(cloudDocId(i)));
@@ -2167,7 +2244,8 @@ function cloudUI(){
   const c=document.querySelector('.top .controls');if(!c||document.getElementById('cloudStatus'))return;
   const sp=document.createElement('span');sp.id='cloudStatus';sp.className='pill';sp.textContent='☁ …';
   const b=document.createElement('button');b.className='secondary';b.id='cloudOut';b.textContent='Sign out';b.onclick=cloudSignOut;
-  c.appendChild(sp);c.appendChild(b);
+  const rb=document.createElement('button');rb.className='secondary';rb.textContent='Restore backup';rb.title='Go back to an earlier copy of your data';rb.onclick=cloudRestoreMenu;
+  c.appendChild(sp);c.appendChild(rb);c.appendChild(b);
 }
 async function cloudAfterLogin(user){
   CLOUD.user=user;CLOUD.ready=false;cloudGate(false);cloudUI();cloudStatus('☁ Connecting…');
@@ -2263,6 +2341,8 @@ function importData(inp){
     if(!d||!Array.isArray(d.products)||!Array.isArray(d.booths)){alert('That file does not look like a Dapooer Nusantara backup.');return}
     if(!confirm('Import this backup?\n\nIt will REPLACE all the data currently in the website (products, booths, inventory, invoices).'+(CLOUD.on?' It will also replace the data in the cloud, for every device.':'')))return;
     try{localStorage.setItem('bakeryState_v5_before_import',JSON.stringify(state))}catch(e){}
+    cloudBackupLocal('before import');
+    try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));a.download='bakery-before-import-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';document.body.appendChild(a);a.click();a.remove()}catch(e){}
     state=cloudNormalize(d);saveState();cloudRefreshUI();alert('Backup imported.');
   };
   fr.readAsText(f);
