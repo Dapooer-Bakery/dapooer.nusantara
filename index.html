@@ -4,6 +4,14 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;700&family=Dancing+Script:wght@400;700&family=Lora:wght@400;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;700&family=Open+Sans:wght@400;700&family=Playfair+Display:wght@400;700;900&family=Poppins:wght@400;700&family=Roboto:wght@400;700&display=swap" rel="stylesheet"/>
+<meta name="theme-color" content="#5a2508"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Dapooer"/>
+<meta name="format-detection" content="telephone=no"/>
 <title>Dapooer Nusantara</title>
 <style>
 :root{--nav:#5a2508;--bg:#fff7ea;--card:#fffdf8;--line:#ead6b8;--text:#43200e;--muted:#806d5d;--accent:#b96717;--green:#39734a;--red:#b6462d;--amber:#aa6a00}
@@ -23,6 +31,80 @@ input,select,button,textarea{font:inherit}input,select,textarea{border:1px solid
 /* allocation-menu-added */
 .allocation-form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 @media(max-width:700px){.allocation-form-grid{grid-template-columns:1fr}}
+
+/* invoice-page (document editor) */
+.inv-checklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 14px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fffdf8}
+.inv-checklist label{display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 2px;cursor:pointer}
+.inv-checklist label span.pr{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.inv-toolbar{position:sticky;top:0;z-index:12;display:flex;flex-wrap:wrap;gap:3px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin-bottom:12px;box-shadow:0 2px 8px #0002}
+.inv-toolbar button{min-width:32px;height:32px;padding:0 7px;border:1px solid transparent;background:transparent;border-radius:6px;cursor:pointer;font-size:14px;color:#333;display:inline-flex;align-items:center;justify-content:center}
+.inv-toolbar button:hover{background:#f1ead8}
+.inv-toolbar select{height:32px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:13px;padding:0 4px;max-width:128px;color:#333}
+.inv-toolbar .sep{width:1px;height:22px;background:var(--line);margin:0 3px;flex:0 0 1px}
+.inv-toolbar label.tc{display:inline-flex;align-items:center;gap:3px;font-weight:700;font-size:15px;color:#333;margin:0 2px;cursor:pointer}
+.inv-toolbar input[type=color]{width:26px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+.inv-style-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 16px;margin-top:12px}
+.inv-style-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
+.inv-style-grid input[type=color]{width:100%;height:34px;padding:2px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.inv-style-grid select,.inv-style-grid input[type=number]{height:34px}
+.inv-presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.inv-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3a2a1c;color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;z-index:99;opacity:0;pointer-events:none;transition:opacity .2s}
+.inv-toast.show{opacity:1}
+
+.inv-paper{--inv-th:#aa8e5f;--inv-thtext:#484036;--inv-a:#f7f3ea;--inv-b:#ffffff;--inv-line:#ede6d6;--inv-gtbg:#e7dfcb;--inv-gtline:#aa8e5f;--inv-gttext:#484036;--inv-text:#484036;--inv-font:Arial,Helvetica,sans-serif;--inv-tsize:13px;--inv-bw:1px;--inv-pad:56px;
+  box-sizing:border-box;background:#fff;color:var(--inv-text);font-family:var(--inv-font);font-size:14px;line-height:1.35;max-width:794px;margin:0 auto 30px;padding:var(--inv-pad);border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 12px #0002;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.inv-block{position:relative;margin:2px 0}
+.inv-bctl{position:absolute;right:-2px;top:-14px;display:none;gap:2px;z-index:4}
+.inv-block:hover>.inv-bctl,.inv-block:focus-within>.inv-bctl{display:flex}
+.inv-bctl button{border:1px solid #cfc3a8;background:#fff;border-radius:5px;padding:0 7px;min-height:24px !important;height:24px;font-size:12px !important;cursor:pointer;color:#5a3a1a}
+.inv-bctl button:disabled{opacity:.35;cursor:default}
+.inv-rich{outline:0;min-height:1.5em;padding:3px 5px;border-radius:4px;word-break:break-word;overflow-wrap:anywhere}
+.inv-rich:hover{background:#faf6ee}.inv-rich:focus{background:#fffdf8;box-shadow:0 0 0 1px #d9c49a}
+.inv-rich:empty:before{content:'Type here…';color:#aaa}
+.inv-rich h1{font-size:28px;margin:.25em 0;line-height:1.2}.inv-rich h2{font-size:22px;margin:.25em 0;line-height:1.2}.inv-rich h3{font-size:17px;margin:.25em 0;line-height:1.25}
+.inv-rich ul,.inv-rich ol{margin:.3em 0;padding-left:1.5em}
+.inv-rich a{color:#2a5db0}
+.inv-token{background:#f1ead8;border-radius:3px;padding:0 3px}
+.inv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.inv-top .inv-rich{flex:1;min-width:0}
+.inv-logo{height:auto;flex:0 0 auto;margin-top:4px;max-width:45%}
+.inv-tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.inv-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:var(--inv-tsize)}
+.inv-table th{background:var(--inv-th);color:var(--inv-thtext);font-weight:700;text-align:left;padding:13px 9px;border:var(--inv-bw) solid var(--inv-line)}
+.inv-colname{display:block;outline:0;min-width:10px}
+.inv-table td{padding:5px 9px;border:var(--inv-bw) solid var(--inv-line);vertical-align:middle;color:var(--inv-text);white-space:normal}
+.inv-table tbody tr:nth-child(odd) td{background:var(--inv-a)}
+.inv-table tbody tr:nth-child(even) td{background:var(--inv-b)}
+.inv-table td.c{text-align:center}
+.inv-table td input{width:100%;border:1px solid transparent;background:transparent;font:inherit;color:inherit;padding:7px 4px;border-radius:4px;min-width:0}
+.inv-table td input:hover{border-color:#d9cdb2}.inv-table td input:focus{border-color:var(--inv-th);background:#fffdf8;outline:0}
+.inv-table td input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.inv-table td input[type=number]::-webkit-outer-spin-button,.inv-table td input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.inv-table .nm{display:flex;align-items:center;gap:4px}.inv-table .nm input{flex:1}
+.inv-table .pcell{display:flex;align-items:center;justify-content:center;gap:3px}.inv-table .pcell input{width:78px;text-align:left}
+.inv-table .qin{text-align:center}
+.inv-table .rm{border:0;background:transparent;color:#b6462d;cursor:pointer;font-size:17px;padding:0 4px;min-height:0 !important;line-height:1}
+.inv-table .jm{white-space:nowrap}
+.inv-table td.empty{text-align:center;color:#999;padding:20px;background:#fff !important}
+.inv-table tfoot tr.gap td{border:0;background:transparent;height:20px;padding:0}
+.inv-table tfoot tr.gt td{background:var(--inv-gtbg);color:var(--inv-gttext);font-weight:700;border:var(--inv-bw) solid var(--inv-gtline);padding:17px 10px}
+.inv-gtlabel{display:block;outline:0}
+.inv-addrow{margin-top:8px}
+.inv-line{border:0;border-top:2px solid var(--inv-th);margin:12px 0}
+.inv-imgwrap img{height:auto;max-width:100%;display:inline-block}
+.inv-imgctl{display:flex;gap:10px;align-items:center;font-size:12px;color:#777;margin-top:4px;flex-wrap:wrap}
+.inv-imgctl input[type=range]{width:140px}
+@media print{
+ body.printing-invoice .side,body.printing-invoice .top,body.printing-invoice .noprint,body.printing-invoice .inv-bctl,body.printing-invoice .inv-toast{display:none!important}
+ body.printing-invoice,body.printing-invoice .main{background:#fff;padding:0;margin:0}
+ body.printing-invoice .inv-paper{border:0;box-shadow:none;max-width:none;margin:0;padding:0 !important;border-radius:0}
+ body.printing-invoice .inv-paper input{border-color:transparent!important}
+ body.printing-invoice .inv-rich{background:none!important;box-shadow:none!important}
+ body.printing-invoice .inv-token{background:none;padding:0}
+ body.printing-invoice .rm{display:none}
+ @page{margin:14mm}
+}
+.inv-export{max-width:none !important}.inv-export .inv-token{background:none;padding:0}
 </style>
 <style id="mobile-version-style">
 @media (max-width: 700px){
@@ -80,6 +162,67 @@ input,select,button,textarea{font:inherit}input,select,textarea{border:1px solid
 .small{
   line-height:1.2;
 }
+
+
+/* mobile-friendly layout (phones) */
+html{-webkit-text-size-adjust:100%}
+@media (max-width:700px){
+  body{padding:0 !important}
+  .app{flex-direction:column}
+  /* sidebar becomes a sticky top bar with a swipeable menu */
+  .side{display:block !important;width:100%;height:auto;position:sticky;top:0;z-index:15;padding:8px 8px 6px;box-shadow:0 2px 8px #0004}
+  .brand{padding:0 4px 6px;font-size:14px;gap:8px}
+  .brandmark{width:44px;height:34px}
+  .nav{display:flex;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .nav button{width:auto;flex:0 0 auto;white-space:nowrap;margin:0;padding:9px 12px;font-size:13px;background:#6e3010}
+  .nav button.active{background:#b96717}
+  .main{padding:12px 10px 40px !important;width:100%}
+  .top{flex-direction:column;align-items:stretch;gap:8px;margin-bottom:12px}
+  .top h1{font-size:20px}
+  .top .controls{flex-wrap:wrap}
+  .top .controls input,.top .controls select{flex:1 1 130px;min-width:0}
+  .top .controls button{flex:1 1 auto}
+  .cards{grid-template-columns:1fr 1fr !important;gap:8px}
+  .card{padding:12px !important}.value{font-size:17px}
+  .panel{padding:12px !important;margin-bottom:12px}
+  .row{gap:8px}
+  .row>input,.row>select{flex:1 1 140px;min-width:0}
+  /* 16px stops iPhones zooming in when a field is tapped */
+  input,select,textarea{font-size:16px !important}
+  button{min-height:40px}
+  .tablewrap{-webkit-overflow-scrolling:touch}
+  .table{min-width:760px}
+  .table th.name,.table td.name{min-width:130px;position:sticky;left:0;z-index:1;background:#fffdf8}
+  .table th.name{background:#fff1d8;z-index:3}
+  .modal{padding:8px}.modalbox{padding:14px;max-height:94vh}
+  .calcell{min-height:60px;padding:4px;font-size:11px}
+  .event{font-size:9px}
+  /* invoice */
+  .inv-paper:not(.inv-export){padding:16px 10px !important;margin-bottom:20px}
+  .inv-paper:not(.inv-export) .inv-logo{max-width:34%}
+  .inv-tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .inv-table{display:table !important;white-space:normal !important;font-size:13px;min-width:600px}
+  .inv-checklist{grid-template-columns:1fr;max-height:260px}
+  .inv-checklist label{padding:7px 2px}
+  .inv-checklist input{width:20px;height:20px}
+  .inv-toolbar{top:98px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .inv-toolbar::-webkit-scrollbar{display:none}
+  .inv-toolbar>*{flex:0 0 auto}
+  .inv-bctl{top:-18px}
+
+  /* keep every layout inside the screen width (prevents the phone zooming out / sliding sideways) */
+  html,body{max-width:100%;overflow-x:hidden}
+  .app,.main,.page,.panel,.row,.top,.controls{min-width:0;max-width:100%}
+  .formgrid,.allocation-form-grid,.grid,.boothgrid,.metricgrid{grid-template-columns:minmax(0,1fr) !important}
+  .formgrid>*,.allocation-form-grid>*,.grid>*,.boothgrid>*,.metricgrid>*,.cards>*,.row>*{min-width:0}
+  .transferFreshGrid{grid-template-columns:minmax(0,1fr) !important}
+  .transferFreshSlot{min-width:0}.transferFreshSlot select{min-width:0}.transferFreshSlot input{width:96px;flex:0 0 96px}
+  select,input,textarea{max-width:100%;min-width:0}
+  label{min-width:0}
+  img,svg,canvas{max-width:100%}
+}
+@media (max-width:380px){.cards{grid-template-columns:1fr !important}}
 </style>
 </head>
 <body>
@@ -97,6 +240,7 @@ input,select,button,textarea{font:inherit}input,select,textarea{border:1px solid
 <button data-page="orders">▱ Purchase Orders</button>
 <button data-page="calendar">▦ Calendar</button>
 <button data-page="reports">▥ Sales &amp; Costs</button>
+<button data-page="invoice">🧾 Invoice</button>
 </div>
 </aside>
 <main class="main">
@@ -186,6 +330,24 @@ input,select,button,textarea{font:inherit}input,select,textarea{border:1px solid
 <div class="panel"><div class="row"><b>Sales &amp; Cost Reports</b><span class="pill">We calculate Sales and Total Product Cost only — you calculate the profit yourself.</span><label>Start <input id="reportStart" type="date"/></label><label>End <input id="reportEnd" type="date"/></label><select id="reportBooth"></select><button class="primary" onclick="runReport()">Calculate</button></div></div>
 <div class="panel" id="reportOut"></div>
 </section>
+<section class="page" id="invoice">
+<div class="noprint">
+<div class="panel">
+<div class="row"><div><b>Create Invoice</b><div class="small">Tick the products, type the quantities in the table, then design the invoice like a document. Your work is saved automatically.</div></div><div class="grow"></div><button class="secondary" onclick="invNew()">New invoice</button><button class="secondary" onclick="invPrint()">🖨 Print</button><button class="primary" id="invDlBtn" onclick="invDownload()">⬇ Download PDF</button></div>
+<div class="row" style="margin-top:10px"><label>📅 Invoice date <input type="date" id="invDatePick" onchange="invDateChanged(this.value)" oninput="invDateChanged(this.value)"/></label><span class="small" id="invDateTxt"></span></div>
+</div>
+<div class="panel">
+<div class="row" style="margin-bottom:10px"><b>1. Choose products</b><span class="pill" id="invCount"></span><div class="grow"></div><input id="invSearch2" type="search" placeholder="Search product…" oninput="renderInvChecklist()"/><button class="secondary" onclick="invAll(true)">☑ Select all</button><button class="secondary" onclick="invAll(false)">☐ Deselect all</button></div>
+<div id="invChecklist" class="inv-checklist"></div>
+</div>
+<div class="row" style="margin:0 0 8px"><b>2. Design your invoice</b><span class="small">Click any text on the invoice and use the toolbar, just like Google Docs. Type quantities in the table.</span></div>
+<div class="inv-toolbar" id="invToolbar"></div>
+<details class="panel" id="invStylePanel"><summary style="cursor:pointer"><b>🎨 Table colours, fonts &amp; page style</b></summary><div id="invStyleBody"></div></details>
+</div>
+<div id="invoicePaper" class="inv-paper"></div>
+<input type="file" id="invFile" accept="image/*" style="display:none" onchange="invFilePicked(this)"/>
+<div class="inv-toast" id="invToast"></div>
+</section>
 </main></div>
 <div class="modal" id="modal"><div class="modalbox"><div class="row"><h2 class="grow" id="modalTitle"></h2><button class="secondary" onclick="closeModal()">×</button></div><div id="modalBody"></div></div></div>
 <script>
@@ -257,7 +419,7 @@ function flushVisibleInventory(){
   clearTimeout(inventoryAutoSaveTimer);
   saveState();
 }
-function nav(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(p).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));document.getElementById('title').textContent=document.querySelector(`[data-page="${p}"]`).textContent.replace(' 🔒',''); if(p==='inventory')renderInventory(); if(p==='dashboard')renderDashboard(); if(p==='history')loadHistory(); if(p==='transfers')renderTransfers(); if(p==='products')renderProducts(); if(p==='booths')renderBooths(); if(p==='suppliers')renderSuppliers(); if(p==='orders')renderOrders(); if(p==='calendar')renderCalendar(); if(p==='reports'){}}
+function nav(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(p).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));document.getElementById('title').textContent=document.querySelector(`[data-page="${p}"]`).textContent.replace(' 🔒',''); if(p==='inventory')renderInventory(); if(p==='dashboard')renderDashboard(); if(p==='history')loadHistory(); if(p==='transfers')renderTransfers(); if(p==='products')renderProducts(); if(p==='booths')renderBooths(); if(p==='suppliers')renderSuppliers(); if(p==='orders')renderOrders(); if(p==='calendar')renderCalendar(); if(p==='reports'){} if(p==='invoice')renderInvoice();}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>nav(b.dataset.page));
 function fillSelect(id,items,placeholder){let s=document.getElementById(id); if(!s)return; let old=s.value;s.innerHTML=(placeholder?`<option value="">${placeholder}</option>`:'')+items.map(x=>`<option value="${esc(x.id)}">${esc(x.name||x)}</option>`).join(''); if(items.some(x=>x.id===old))s.value=old}
 function init(){let d=iso(today);document.getElementById('globalDate').value=d;document.getElementById('invDate').value=d;document.getElementById('histDate').value=d;document.getElementById('transferDate').value=d;
@@ -1386,5 +1548,321 @@ function openOrder(existingId){
  updateOrderLineSummaries();
 }
 
+
+/* ===== Invoice page (document editor) ===== */
+const INV_MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const INV_FONTS=['Arial','Times New Roman','Georgia','Verdana','Trebuchet MS','Courier New','Playfair Display','Montserrat','Poppins','Lora','Roboto','Open Sans','Merriweather','Cormorant Garamond','Dancing Script'];
+const INV_PRESETS={
+  gold:{th:'#aa8e5f',thText:'#484036',a:'#f7f3ea',b:'#ffffff',line:'#ede6d6',gtBg:'#e7dfcb',gtLine:'#aa8e5f',gtText:'#484036',text:'#484036'},
+  classic:{th:'#ffffff',thText:'#111111',a:'#ffffff',b:'#ffffff',line:'#111111',gtBg:'#ffffff',gtLine:'#111111',gtText:'#111111',text:'#111111'},
+  green:{th:'#5f8a5b',thText:'#ffffff',a:'#eef5ec',b:'#ffffff',line:'#d3e3cf',gtBg:'#dcebd8',gtLine:'#5f8a5b',gtText:'#2f4a2c',text:'#2f3a2d'},
+  rose:{th:'#c47a8a',thText:'#ffffff',a:'#fbeff1',b:'#ffffff',line:'#f0d7dc',gtBg:'#f6dde2',gtLine:'#c47a8a',gtText:'#5a2b36',text:'#4a3036'}
+};
+const $i=id=>document.getElementById(id);
+function invDateText(d){if(!d)return '';const [y,m,da]=String(d).split('-');if(!y||!m||!da)return d;return (+da)+' '+INV_MONTHS[(+m)-1]+' '+y}
+function invClean(h){const t=document.createElement('template');t.innerHTML=String(h||'');t.content.querySelectorAll('script,iframe,object,embed,link,meta,style,form').forEach(e=>e.remove());t.content.querySelectorAll('*').forEach(e=>{[...e.attributes].forEach(a=>{const n=a.name.toLowerCase();if(n.startsWith('on')||(/^(href|src)$/.test(n)&&/^\s*javascript:/i.test(a.value)))e.removeAttribute(a.name)})});return t.innerHTML}
+function invDefaultStyle(){return Object.assign({font:'Arial',tsize:13,bw:1,pad:56,logo:true,logoW:118},INV_PRESETS.gold)}
+function invDefaultBlocks(o){
+  o=o||{};const e=t=>esc(t);const date=invDateText(o.date||iso(new Date()));
+  const gold='#b08d57';
+  return [
+   {id:'h',type:'head',html:`<div style="font-family:'Times New Roman',serif;font-size:46px;color:${gold};line-height:1.1">${e(o.title||'INVOICE')}</div><div style="font-family:Georgia,serif;font-size:18px;color:#222">${e(o.sub1!==undefined?o.sub1:'Dapooer Nusantara')}</div><div style="font-family:Georgia,serif;font-size:14px;color:#222">${e(o.sub2!==undefined?o.sub2:'by fattylooops')}</div>`},
+   {id:'m',type:'rich',html:`<div style="margin-top:14px;color:#111"><b>No. Invoice :</b> ${e(o.no!==undefined?o.no:'INV - ')}</div><div style="color:#111"><b>Tanggal Invoice :</b> <span class="inv-token" data-token="date" contenteditable="false">${date}</span></div><div style="margin-top:8px;color:#111">Kepada : ${e(o.to!==undefined?o.to:'PT ADICIPTA BOGA INTIPRIMA')}</div>`},
+   {id:'r',type:'rich',html:`<div style="font-size:22px;margin-top:14px;color:#111">${e(o.heading||'Rincian Pesanan')}</div>`},
+   {id:'t',type:'table'},
+   {id:'k',type:'rich',html:`<div style="font-family:'Playfair Display',Georgia,serif;font-weight:900;font-size:26px;color:${gold};margin-top:18px">${e(o.thanks||'TERIMA KASIH')}</div>`},
+   {id:'f',type:'rich',html:`<div style="text-align:right;margin-top:26px;color:#111">${e(o.footer||'DAPOOER NUSANTARA')}</div><div style="text-align:right;color:#111">${e(o.footer2!==undefined?o.footer2:'BY FATTYLOOOPS')}</div>`}
+  ];
+}
+function invDefault(){return {date:iso(new Date()),cols:['No.','Nama Produk','Harga Satuan','Qty','Jumlah'],gtLabel:'GRAND TOTAL',style:invDefaultStyle(),blocks:invDefaultBlocks({}),sel:{},custom:[]}}
+function invGet(){
+  if(!state.invoice)state.invoice=invDefault();const i=state.invoice;
+  if(!i.sel)i.sel={};if(!i.custom)i.custom=[];if(!i.date)i.date=iso(new Date());
+  if(!i.cols)i.cols=['No.','Nama Produk','Harga Satuan','Qty','Jumlah'];
+  if(!i.gtLabel)i.gtLabel='GRAND TOTAL';
+  i.style=Object.assign(invDefaultStyle(),i.style||{});
+  if(!i.blocks)i.blocks=invDefaultBlocks(i);
+  return i;
+}
+let invSaveTimer=null;
+function invSaveSoon(){clearTimeout(invSaveTimer);invSaveTimer=setTimeout(()=>{try{saveState()}catch(e){console.error(e)}},300)}
+function invFlush(){if(invSaveTimer){clearTimeout(invSaveTimer);invSaveTimer=null;try{saveState()}catch(e){}}}
+window.addEventListener('pagehide',invFlush);document.addEventListener('visibilitychange',()=>{if(document.hidden)invFlush()});
+function invToast(t){const e=$i('invToast');if(!e)return;e.textContent=t;e.classList.add('show');clearTimeout(invToast.t);invToast.t=setTimeout(()=>e.classList.remove('show'),2200)}
+
+/* ----- product lines & totals ----- */
+function invLineObj(key){const inv=invGet();if(key[0]==='p'&&key[1]===':')return inv.sel[key.slice(2)];return inv.custom.find(c=>'c:'+c.id===key)}
+function invLines(){
+  const inv=invGet();const out=[];
+  state.products.forEach(p=>{const o=inv.sel[p.id];if(o)out.push({key:'p:'+p.id,name:o.name!==undefined?o.name:p.name,price:o.price!==undefined?o.price:(p.price||0),qty:o.qty||0})});
+  inv.custom.forEach(c=>out.push({key:'c:'+c.id,name:c.name,price:c.price||0,qty:c.qty||0}));
+  return out;
+}
+function invLine(key,field,val){const o=invLineObj(key);if(!o)return;if(field==='name')o.name=val;else o[field]=Number(val)||0;invSaveSoon();invTotals()}
+function invTotals(){
+  let sub=0;
+  invLines().forEach(l=>{const t=(Number(l.qty)||0)*(Number(l.price)||0);sub+=t;const el=document.querySelector('[data-jm="'+l.key+'"]');if(el)el.textContent=money(t)});
+  const s=$i('invSubtotal');if(s)s.textContent=money(sub);
+  const c=$i('invCount');if(c)c.textContent=Object.keys(invGet().sel).length+' of '+state.products.length+' selected';
+}
+function invToggle(id,on){const inv=invGet();if(on){if(!inv.sel[id])inv.sel[id]={qty:0}}else delete inv.sel[id];saveState();renderInvLines();renderInvChecklist()}
+function invAll(on){
+  const inv=invGet();const q=($i('invSearch2')?.value||'').trim().toLowerCase();
+  state.products.filter(p=>!q||String(p.name).toLowerCase().includes(q)).forEach(p=>{if(on){if(!inv.sel[p.id])inv.sel[p.id]={qty:0}}else delete inv.sel[p.id]});
+  saveState();renderInvLines();renderInvChecklist();
+}
+function invAddCustom(){invGet().custom.push({id:Date.now(),name:'',price:0,qty:0});saveState();renderInvLines()}
+function invRemove(key){const inv=invGet();if(key[0]==='p')delete inv.sel[key.slice(2)];else inv.custom=inv.custom.filter(c=>'c:'+c.id!==key);saveState();renderInvLines();renderInvChecklist()}
+function renderInvChecklist(){
+  const box=$i('invChecklist');if(!box)return;
+  const inv=invGet();const q=($i('invSearch2')?.value||'').trim().toLowerCase();
+  box.innerHTML=state.products.filter(p=>!q||String(p.name).toLowerCase().includes(q)).map(p=>`<label><input type="checkbox" ${inv.sel[p.id]?'checked':''} onchange="invToggle('${p.id}',this.checked)"> ${esc(p.name)} <span class="pr">${money(p.price||0)}</span></label>`).join('')||'<div class="small">No products found.</div>';
+  invTotals();
+}
+function renderInvLines(){
+  const body=$i('invcBody');if(!body)return;
+  const lines=invLines();
+  body.innerHTML=lines.map((l,i)=>`<tr><td class="c">${i+1}</td><td><div class="nm"><input type="text" value="${esc(l.name)}" placeholder="Product name" oninput="invLine('${l.key}','name',this.value)"><button class="rm noprint" title="Remove this line" onclick="invRemove('${l.key}')">×</button></div></td><td class="c"><div class="pcell"><span>Rp</span><input type="number" data-fmt="num" min="0" step="any" value="${l.price}" oninput="invLine('${l.key}','price',this.value)"></div></td><td class="c"><input class="qin" type="number" min="0" step="any" value="${l.qty||''}" placeholder="0" oninput="invLine('${l.key}','qty',this.value)"></td><td class="jm" data-jm="${l.key}"></td></tr>`).join('')||'<tr class="noprint"><td colspan="5" class="empty">No products selected yet. Tick products above to add them here.</td></tr>';
+  invTotals();
+}
+
+/* ----- date ----- */
+function invDateChanged(v){
+  const inv=invGet();inv.date=v;const t=invDateText(v);
+  inv.blocks.forEach(b=>{if(b.html&&b.html.indexOf('data-token="date"')>-1){const d=document.createElement('div');d.innerHTML=b.html;d.querySelectorAll('[data-token="date"]').forEach(e=>e.textContent=t);b.html=d.innerHTML}});
+  document.querySelectorAll('#invoicePaper [data-token="date"]').forEach(e=>e.textContent=t);
+  const tx=$i('invDateTxt');if(tx)tx.textContent=t;invSaveSoon();
+}
+
+/* ----- blocks (the document) ----- */
+let invActiveBid=null,invRange=null,invPick='block';
+function invBlockHtml(b,i,n){
+  const inv=invGet(),st=inv.style;
+  const ctl=`<div class="inv-bctl noprint"><button type="button" title="Move up" onclick="invMove('${b.id}',-1)" ${i===0?'disabled':''}>↑</button><button type="button" title="Move down" onclick="invMove('${b.id}',1)" ${i===n-1?'disabled':''}>↓</button>${b.type==='table'?'':`<button type="button" title="Delete this block" onclick="invDelBlock('${b.id}')">✕</button>`}</div>`;
+  const rich=(extra)=>`<div class="inv-rich" contenteditable="true" spellcheck="false" data-bid="${b.id}" style="${b.lh?'line-height:'+b.lh:''}">${invClean(b.html)}</div>`;
+  let body='';
+  if(b.type==='head'){
+    const logo=inv.logo||(document.querySelector('.brandmark')||{}).src||'';
+    body=`<div class="inv-top">${rich()}${st.logo&&logo?`<img class="inv-logo" alt="" src="${logo}" style="width:${st.logoW}px">`:''}</div>`;
+  }else if(b.type==='rich'){body=rich()}
+  else if(b.type==='table'){
+    body=`<div class="inv-tablewrap"><table class="inv-table"><colgroup><col style="width:7%"><col style="width:39%"><col style="width:19%"><col style="width:12%"><col style="width:23%"></colgroup><thead><tr>${inv.cols.map((c,k)=>`<th><span class="inv-colname" contenteditable="true" data-plain="1" spellcheck="false" data-col="${k}">${esc(c)}</span></th>`).join('')}</tr></thead><tbody id="invcBody"></tbody><tfoot><tr class="gap"><td colspan="5"></td></tr><tr class="gt"><td colspan="4"><span class="inv-gtlabel" contenteditable="true" data-plain="1" spellcheck="false" data-gt="1">${esc(inv.gtLabel)}</span></td><td id="invSubtotal"></td></tr></tfoot></table></div><button class="secondary inv-addrow noprint" onclick="invAddCustom()">+ Add custom line</button>`;
+  }else if(b.type==='image'){
+    body=`<div class="inv-imgwrap" style="text-align:${b.align||'center'}"><img alt="" src="${b.src}" style="width:${b.w||40}%"></div><div class="inv-imgctl noprint"><label>Size <input type="range" min="8" max="100" value="${b.w||40}" oninput="invImgSet('${b.id}','w',this.value)"></label><label>Align <select onchange="invImgSet('${b.id}','align',this.value)"><option value="left" ${b.align==='left'?'selected':''}>Left</option><option value="center" ${(b.align||'center')==='center'?'selected':''}>Center</option><option value="right" ${b.align==='right'?'selected':''}>Right</option></select></label></div>`;
+  }else if(b.type==='line'){body='<hr class="inv-line">'}
+  else if(b.type==='space'){body=`<div style="height:${b.h||30}px"></div>`}
+  return `<div class="inv-block" data-bid="${b.id}">${ctl}${body}</div>`;
+}
+function renderInvDoc(){
+  const inv=invGet(),paper=$i('invoicePaper');if(!paper)return;
+  paper.innerHTML=inv.blocks.map((b,i)=>invBlockHtml(b,i,inv.blocks.length)).join('');
+  renderInvLines();
+}
+function invMove(id,d){const inv=invGet();const i=inv.blocks.findIndex(b=>b.id===id),j=i+d;if(i<0||j<0||j>=inv.blocks.length)return;const t=inv.blocks[i];inv.blocks[i]=inv.blocks[j];inv.blocks[j]=t;saveState();renderInvDoc()}
+function invDelBlock(id){const inv=invGet();inv.blocks=inv.blocks.filter(b=>b.id!==id);saveState();renderInvDoc()}
+function invInsertBlock(nb){const inv=invGet();let i=inv.blocks.findIndex(b=>b.id===invActiveBid);i=i<0?inv.blocks.length:i+1;inv.blocks.splice(i,0,nb);saveState();renderInvDoc();invActiveBid=nb.id}
+function invAddBlock(type){
+  if(!type)return;
+  if(type==='image'){invPick='block';$i('invFile').click();return}
+  const id='x'+Date.now();
+  if(type==='text')invInsertBlock({id,type:'rich',html:'<div>Type your text here…</div>'});
+  else if(type==='line')invInsertBlock({id,type:'line'});
+  else if(type==='space')invInsertBlock({id,type:'space',h:30});
+}
+function invReadImage(file,maxW,cb){
+  const fr=new FileReader();
+  fr.onload=()=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,maxW/img.width);const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));c.getContext('2d').drawImage(img,0,0,c.width,c.height);const png=/png|gif|webp|svg/.test(file.type);cb(c.toDataURL(png?'image/png':'image/jpeg',0.88))};img.onerror=()=>invToast('That image could not be read.');img.src=fr.result};
+  fr.readAsDataURL(file);
+}
+function invFilePicked(inp){
+  const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+  if(invPick==='logo')invReadImage(f,400,src=>{invGet().logo=src;saveState();renderInvDoc()});
+  else invReadImage(f,1000,src=>invInsertBlock({id:'x'+Date.now(),type:'image',src,w:40,align:'center'}));
+}
+function invImgSet(id,k,v){
+  const b=invGet().blocks.find(x=>x.id===id);if(!b)return;b[k]=k==='w'?Number(v):v;
+  const w=document.querySelector('.inv-block[data-bid="'+id+'"] .inv-imgwrap');
+  if(w){if(k==='w')w.querySelector('img').style.width=v+'%';else w.style.textAlign=v}
+  invSaveSoon();
+}
+
+/* ----- rich-text commands (Google-Docs-style toolbar) ----- */
+document.addEventListener('selectionchange',()=>{
+  const s=getSelection();if(!s||!s.rangeCount)return;const r=s.getRangeAt(0);const n=r.commonAncestorContainer;const el=n.nodeType===1?n:n.parentElement;
+  if(el&&el.closest&&el.closest('.inv-rich'))invRange=r.cloneRange();
+});
+function invHostOf(r){if(!r)return null;const n=r.commonAncestorContainer;const el=n.nodeType===1?n:n.parentElement;return el&&el.closest?el.closest('.inv-rich'):null}
+function invRestore(){
+  if(!invRange)return null;const host=invHostOf(invRange);
+  if(!host||!document.body.contains(host)){invRange=null;return null}
+  host.focus();const s=getSelection();s.removeAllRanges();s.addRange(invRange);return host;
+}
+function invSaveHost(host){
+  if(!host)return;const b=invGet().blocks.find(x=>x.id===host.dataset.bid);if(b){b.html=host.innerHTML;invSaveSoon()}
+  const s=getSelection();if(s&&s.rangeCount)invRange=s.getRangeAt(0).cloneRange();
+}
+function invExec(cmd,val){
+  const host=invRestore();if(!host){invToast('Click inside the invoice text first');return}
+  document.execCommand('styleWithCSS',false,true);document.execCommand(cmd,false,val===undefined?null:val);invSaveHost(host);
+}
+function invFont(f){if(!f)return;invExec('fontName',f)}
+function invColor(cmd,c){const host=invRestore();if(!host){invToast('Select some text first');return}document.execCommand('styleWithCSS',false,true);if(cmd==='hiliteColor'&&!document.execCommand('hiliteColor',false,c))document.execCommand('backColor',false,c);else if(cmd!=='hiliteColor')document.execCommand(cmd,false,c);invSaveHost(host)}
+function invSize(px){
+  if(!px)return;const host=invRestore();if(!host){invToast('Select some text first');return}
+  document.execCommand('styleWithCSS',false,false);document.execCommand('fontSize',false,'7');
+  host.querySelectorAll('font[size="7"]').forEach(f=>{const sp=document.createElement('span');sp.style.fontSize=px+'px';sp.innerHTML=f.innerHTML;f.replaceWith(sp)});
+  document.execCommand('styleWithCSS',false,true);invSaveHost(host);
+}
+function invBlockFmt(tag){if(!tag)return;invExec('formatBlock',tag==='div'?'<div>':'<'+tag+'>')}
+function invLineSp(v){
+  if(!v)return;const host=invRestore();if(!host){invToast('Click inside the invoice text first');return}
+  const b=invGet().blocks.find(x=>x.id===host.dataset.bid);if(b){b.lh=v;host.style.lineHeight=v;invSaveSoon()}
+}
+function invLink(){
+  const host=invRestore();if(!host){invToast('Select some text first');return}
+  const u=prompt('Link address (https://…)','https://');if(!u)return;
+  document.execCommand('createLink',false,u);invSaveHost(host);
+}
+function invInsertDate(){
+  const host=invRestore();if(!host){invToast('Click inside the invoice text first');return}
+  document.execCommand('insertHTML',false,'<span class="inv-token" data-token="date" contenteditable="false">'+invDateText(invGet().date)+'</span>&nbsp;');invSaveHost(host);
+}
+
+/* ----- toolbar ----- */
+function invToolbarInit(){
+  const tb=$i('invToolbar');if(!tb||tb.dataset.ready)return;tb.dataset.ready='1';
+  const B=(t,h,f)=>`<button type="button" title="${t}" onmousedown="event.preventDefault()" onclick="${f}">${h}</button>`;
+  const S='<span class="sep"></span>';
+  const al=a=>{const L=[0,1,2,3].map(i=>{const ww=a==='justify'?[13,13,13,8][i]:[13,8,13,8][i];const x=a==='right'?14.5-ww:a==='center'?(16-ww)/2:1.5;const y=3+i*3.3;return `<line x1="${x}" x2="${x+ww}" y1="${y}" y2="${y}"/>`}).join('');return `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">${L}</svg>`};
+  const fonts=INV_FONTS.map(f=>`<option value="${f}" style="font-family:'${f}'">${f}</option>`).join('');
+  const sizes=[8,9,10,11,12,14,16,18,20,24,28,32,36,48,60,72].map(n=>`<option value="${n}">${n}</option>`).join('');
+  tb.innerHTML=
+    B('Undo (Ctrl+Z)','↶',"invExec('undo')")+B('Redo (Ctrl+Y)','↷',"invExec('redo')")+S+
+    `<select title="Text style" onchange="invBlockFmt(this.value);this.selectedIndex=0"><option value="">Styles</option><option value="div">Normal text</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option></select>`+
+    `<select title="Font" onchange="invFont(this.value);this.selectedIndex=0"><option value="">Font</option>${fonts}</select>`+
+    `<select title="Font size" onchange="invSize(this.value);this.selectedIndex=0"><option value="">Size</option>${sizes}</select>`+S+
+    B('Bold (Ctrl+B)','<b>B</b>',"invExec('bold')")+B('Italic (Ctrl+I)','<i>I</i>',"invExec('italic')")+B('Underline (Ctrl+U)','<u>U</u>',"invExec('underline')")+B('Strikethrough','<s>S</s>',"invExec('strikeThrough')")+S+
+    `<label class="tc" title="Text colour">A<input type="color" value="#b08d57" onchange="invColor('foreColor',this.value)"></label>`+
+    `<label class="tc" title="Highlight colour"><span style="background:#fff2a8;padding:0 3px;border-radius:3px">ab</span><input type="color" value="#fff2a8" onchange="invColor('hiliteColor',this.value)"></label>`+S+
+    B('Align left',al('left'),"invExec('justifyLeft')")+B('Center',al('center'),"invExec('justifyCenter')")+B('Align right',al('right'),"invExec('justifyRight')")+B('Justify',al('justify'),"invExec('justifyFull')")+S+
+    B('Bulleted list','•≡',"invExec('insertUnorderedList')")+B('Numbered list','1.',"invExec('insertOrderedList')")+B('Decrease indent','⇤',"invExec('outdent')")+B('Increase indent','⇥',"invExec('indent')")+S+
+    `<select title="Line spacing" onchange="invLineSp(this.value);this.selectedIndex=0"><option value="">Spacing</option><option value="1">Single</option><option value="1.15">1.15</option><option value="1.5">1.5</option><option value="2">Double</option></select>`+S+
+    B('Insert link','🔗',"invLink()")+B('Clear formatting','Tx',"invExec('removeFormat')")+B('Insert invoice date here','📅',"invInsertDate()")+S+
+    `<select title="Add to the invoice" onchange="invAddBlock(this.value);this.selectedIndex=0"><option value="">＋ Add</option><option value="text">Text box</option><option value="image">Image</option><option value="line">Divider line</option><option value="space">Blank space</option></select>`;
+}
+
+/* ----- style panel ----- */
+function invApplyStyle(){
+  const paper=$i('invoicePaper');if(!paper)return;const st=invGet().style;
+  const v={'--inv-th':st.th,'--inv-thtext':st.thText,'--inv-a':st.a,'--inv-b':st.b,'--inv-line':st.line,'--inv-gtbg':st.gtBg,'--inv-gtline':st.gtLine,'--inv-gttext':st.gtText,'--inv-text':st.text,'--inv-tsize':st.tsize+'px','--inv-bw':st.bw+'px','--inv-pad':st.pad+'px','--inv-font':"'"+st.font+"',Arial,sans-serif"};
+  Object.keys(v).forEach(k=>paper.style.setProperty(k,v[k]));
+}
+function invStyleSet(k,v){
+  const st=invGet().style;st[k]=(k==='tsize'||k==='bw'||k==='pad'||k==='logoW')?Number(v):(k==='logo'?!!v:v);
+  invApplyStyle();
+  if(k==='logo')renderInvDoc();else if(k==='logoW'){const im=document.querySelector('#invoicePaper .inv-logo');if(im)im.style.width=v+'px'}
+  invSaveSoon();
+}
+function invPreset(name){const st=invGet().style;Object.assign(st,INV_PRESETS[name]);invApplyStyle();renderInvStyle();saveState()}
+function invLogoChange(){invPick='logo';$i('invFile').click()}
+function invLogoReset(){delete invGet().logo;saveState();renderInvDoc()}
+function renderInvStyle(){
+  const box=$i('invStyleBody');if(!box)return;const st=invGet().style;
+  const col=(k,t)=>`<label>${t}<input type="color" value="${st[k]}" oninput="invStyleSet('${k}',this.value)"></label>`;
+  const sel=(k,t,opts)=>`<label>${t}<select onchange="invStyleSet('${k}',this.value)">${opts.map(o=>`<option value="${o[0]}" ${String(st[k])===String(o[0])?'selected':''}>${o[1]}</option>`).join('')}</select></label>`;
+  box.innerHTML=`<div class="inv-presets"><span class="small"><b>Colour themes:</b></span><button class="secondary" onclick="invPreset('gold')">Gold</button><button class="secondary" onclick="invPreset('classic')">Classic black</button><button class="secondary" onclick="invPreset('green')">Green</button><button class="secondary" onclick="invPreset('rose')">Rose</button></div>
+  <div class="inv-style-grid">${col('th','Table header colour')}${col('thText','Table header text')}${col('a','Row colour 1')}${col('b','Row colour 2')}${col('line','Table borders')}${col('text','Table text')}${col('gtBg','Grand total box')}${col('gtLine','Grand total border')}${col('gtText','Grand total text')}
+  ${sel('font','Document font',INV_FONTS.map(f=>[f,f]))}${sel('tsize','Table text size',[11,12,13,14,15,16,18].map(n=>[n,n+' px']))}${sel('bw','Border thickness',[[0,'None'],[1,'Thin'],[2,'Medium'],[3,'Thick']])}${sel('pad','Page margins',[[32,'Narrow'],[56,'Normal'],[80,'Wide']])}
+  <label>Logo<select onchange="invStyleSet('logo',this.value==='1')"><option value="1" ${st.logo?'selected':''}>Show</option><option value="0" ${st.logo?'':'selected'}>Hide</option></select></label>
+  <label>Logo size<input type="range" min="50" max="260" value="${st.logoW}" oninput="invStyleSet('logoW',this.value)"></label>
+  <label>Logo image<span style="display:flex;gap:6px"><button class="secondary" onclick="invLogoChange()">Change…</button><button class="secondary" onclick="invLogoReset()">Reset</button></span></label></div>`;
+}
+
+/* ----- build the editor ----- */
+let invWired=false;
+function invWire(){
+  if(invWired)return;const paper=$i('invoicePaper');if(!paper)return;invWired=true;
+  paper.addEventListener('input',e=>{
+    const t=e.target;if(!t.closest)return;
+    const r=t.closest('.inv-rich');if(r){invSaveHost(r);return}
+    if(t.matches('[data-col]')){invGet().cols[+t.dataset.col]=t.textContent;invSaveSoon()}
+    else if(t.matches('[data-gt]')){invGet().gtLabel=t.textContent;invSaveSoon()}
+  });
+  paper.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest&&e.target.closest('[data-plain]'))e.preventDefault()});
+  paper.addEventListener('paste',e=>{
+    const t=e.target.closest&&e.target.closest('[contenteditable="true"]');if(!t)return;
+    e.preventDefault();let txt=(e.clipboardData||window.clipboardData).getData('text/plain');if(t.dataset.plain)txt=txt.replace(/\s+/g,' ');
+    document.execCommand('insertText',false,txt);
+  });
+  paper.addEventListener('focusin',e=>{const b=e.target.closest&&e.target.closest('.inv-block');if(b)invActiveBid=b.dataset.bid});
+}
+function renderInvoice(){
+  const inv=invGet();invToolbarInit();invWire();invApplyStyle();renderInvDoc();renderInvStyle();renderInvChecklist();
+  const dp=$i('invDatePick');if(dp)dp.value=inv.date;const tx=$i('invDateTxt');if(tx)tx.textContent=invDateText(inv.date);
+}
+function invNew(){
+  if(!confirm('Start a new invoice? The current invoice (selection, quantities, text and design) will be cleared.'))return;
+  state.invoice=invDefault();saveState();renderInvoice();
+}
+function invPrint(){invFlush();document.body.classList.add('printing-invoice');try{window.print()}finally{setTimeout(()=>document.body.classList.remove('printing-invoice'),300)}}
+
+/* ----- PDF download (exactly what you see on screen) ----- */
+function invLoadScript(url,test){return new Promise((res,rej)=>{if(test())return res();const sc=document.createElement('script');sc.src=url;sc.onload=()=>test()?res():rej(new Error('missing'));sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc)})}
+async function invDownload(){
+  const btn=$i('invDlBtn');const old=btn?btn.textContent:'';
+  const done=()=>{if(btn){btn.disabled=false;btn.textContent=old}};
+  if(btn){btn.disabled=true;btn.textContent='Preparing PDF…'}
+  try{
+    await invLoadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf&&window.jspdf.jsPDF);
+    await invLoadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',()=>!!window.html2canvas);
+  }catch(e){done();alert('The PDF tools could not be loaded. Please check your internet connection and try again, or use the Print button and choose "Save as PDF".');return}
+  try{await invMakePdf()}catch(e){console.error(e);alert('Sorry, the PDF could not be created. Please use the Print button and choose "Save as PDF".')}
+  done();
+}
+async function invMakePdf(){
+  invFlush();
+  const src=$i('invoicePaper');const inv=invGet();
+  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  const PW=794,PH=Math.round(794*297/210),MT=38,MB=38,SC=2;
+  const meta={};
+  const canvas=await window.html2canvas(src,{scale:SC,backgroundColor:'#ffffff',useCORS:true,logging:false,windowWidth:PW,scrollX:-window.scrollX,scrollY:-window.scrollY,
+    onclone:(doc)=>{
+      const p=doc.getElementById('invoicePaper');
+      doc.body.innerHTML='';doc.body.style.cssText='margin:0;padding:0;background:#fff;overflow:visible;width:'+PW+'px';doc.body.appendChild(p);
+      p.classList.add('inv-export');p.style.cssText+=';width:'+PW+'px;max-width:'+PW+'px;margin:0;border:0;box-shadow:none;border-radius:0';
+      p.querySelectorAll('.noprint,.inv-bctl,.rm').forEach(e=>e.remove());
+      p.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
+      p.querySelectorAll('input').forEach(i=>{const sp=doc.createElement('span');let v=i.value;if(i.dataset.fmt==='num')v=money(Number(v)||0).replace(/^Rp\s?/,'');sp.textContent=v;sp.style.cssText='display:block;padding:7px 4px;'+(i.classList.contains('qin')?'text-align:center':'');if(i.closest('.pcell'))sp.style.cssText='display:inline;padding:0';i.replaceWith(sp)});
+      // measure page-break positions (in css px) once the layout is final
+      const top=p.getBoundingClientRect().top;const rel=e=>Math.round(e.getBoundingClientRect().bottom-top);
+      meta.total=Math.round(p.getBoundingClientRect().height);
+      meta.cuts=[...p.querySelectorAll('.inv-block, tbody tr, tfoot tr, .inv-rich > *')].map(rel).filter(n=>n>0).sort((a,b)=>a-b);
+      const th=p.querySelector('thead');if(th){meta.headTop=Math.round(th.getBoundingClientRect().top-top);meta.headBot=rel(th);meta.tableBot=rel(p.querySelector('table'))}
+    }});
+  const k=canvas.width/(meta.total||canvas.height/SC*1);const sc=canvas.width/PW;
+  const total=meta.total||Math.round(canvas.height/sc);
+  const pages=[];let y=0;
+  while(y<total-1){
+    const first=pages.length===0;const headH=meta.headBot?meta.headBot-meta.headTop:0;
+    const rep=!first&&meta.headBot&&y>meta.headBot&&y<meta.tableBot-2;
+    const cap=PH-MB-(first?0:MT)-(rep?headH:0);
+    const limit=y+cap;let cut;
+    if(limit>=total)cut=total;else{let c=0;for(const b of meta.cuts){if(b>y+30&&b<=limit)c=b}cut=c||limit}
+    pages.push({y,cut,rep});y=cut;
+  }
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+  pages.forEach((pg,idx)=>{
+    if(idx>0)doc.addPage();
+    const pc=document.createElement('canvas');pc.width=Math.round(PW*sc);pc.height=Math.round(PH*sc);
+    const x=pc.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,pc.width,pc.height);
+    let off=idx===0?0:MT;
+    if(pg.rep){const hh=meta.headBot-meta.headTop;x.drawImage(canvas,0,meta.headTop*sc,canvas.width,hh*sc,0,off*sc,canvas.width,hh*sc);off+=hh}
+    const h=pg.cut-pg.y;x.drawImage(canvas,0,pg.y*sc,canvas.width,h*sc,0,off*sc,canvas.width,h*sc);
+    doc.addImage(pc.toDataURL('image/jpeg',0.93),'JPEG',0,0,210,297);
+  });
+  const safe=t=>String(t||'').replace(/[^A-Za-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'');
+  let no='';try{const d=document.createElement('div');d.innerHTML=(inv.blocks.find(b=>b.id==='m')||{}).html||'';const m=d.textContent.match(/No\.\s*Invoice\s*:\s*([^\n]*?)\s*(Tanggal|$)/i);no=m?m[1]:''}catch(e){}
+  doc.save('Invoice_'+(safe(no)||'Dapooer')+'_'+(inv.date||'')+'.pdf');
+}
 </script>
 </body></html>
