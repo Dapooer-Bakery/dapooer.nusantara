@@ -244,7 +244,7 @@ html{-webkit-text-size-adjust:100%}
 </div>
 </aside>
 <main class="main">
-<div class="top"><h1 id="title">Dashboard</h1><div class="controls"><input id="globalDate" type="date"/><select id="globalBooth"></select><button class="secondary" onclick="exportData()">Export JSON</button><button class="primary" onclick="backup()">Backup</button></div></div>
+<div class="top"><h1 id="title">Dashboard</h1><div class="controls"><input id="globalDate" type="date"/><select id="globalBooth"></select><button class="secondary" onclick="exportData()">Export JSON</button><button class="secondary" onclick="document.getElementById('importFile').click()">Import JSON</button><input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)"/><button class="primary" onclick="backup()">Backup</button></div></div>
 <section class="page active" id="dashboard">
 <div class="cards">
 <div class="card"><div class="label">Sales today</div><div class="value" id="dashSales">Rp 0</div></div>
@@ -1864,5 +1864,221 @@ async function invMakePdf(){
   let no='';try{const d=document.createElement('div');d.innerHTML=(inv.blocks.find(b=>b.id==='m')||{}).html||'';const m=d.textContent.match(/No\.\s*Invoice\s*:\s*([^\n]*?)\s*(Tanggal|$)/i);no=m?m[1]:''}catch(e){}
   doc.save('Invoice_'+(safe(no)||'Dapooer')+'_'+(inv.date||'')+'.pdf');
 }
+
+/* ===== Cloud sync (Firebase) =====
+   HOW TO TURN IT ON: replace  null  on the next line with your Firebase config (the { ... } block Firebase gives you).
+   While it says null, the website works exactly as before and keeps data only in this browser. */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCwfUIlfk__sAYxgo5uBy3sclEKGQuu-g4",
+  authDomain: "dapooernusan.firebaseapp.com",
+  projectId: "dapooernusan",
+  storageBucket: "dapooernusan.firebasestorage.app",
+  messagingSenderId: "777584846004",
+  appId: "1:777584846004:web:ac63e841b2636833d1a3e1",
+  measurementId: "G-2L35ZCTBC7"
+};
+
+const CLOUD={coll:'bakery',chunk:150000,on:false,user:null,db:null,auth:null,ready:false,last:[],lastRev:null,myRev:null,timer:null,pushing:false,again:false,applying:false,unsub:null,pending:null,pendingSince:0,pt:null,fail:false};
+const CLOUD_DEV=(()=>{let d=localStorage.getItem('bakery_device');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('bakery_device',d)}return d})();
+(function(){const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k){o.apply(this,arguments);if(k==='bakeryState_v5'&&!CLOUD.applying)cloudSchedule()}})();
+
+function cloudStatus(t,c){const e=document.getElementById('cloudStatus');if(!e)return;e.textContent=t;e.style.color=c==='ok'?'#39734a':c==='bad'?'#b6462d':'#806d5d'}
+function cloudErr(e){
+  const c=(e&&e.code)||'';
+  if(/invalid-credential|wrong-password|user-not-found|invalid-email|missing-password/.test(c))return 'Wrong email or password. Please try again.';
+  if(c==='auth/too-many-requests')return 'Too many tries. Please wait a few minutes and try again.';
+  if(c==='auth/network-request-failed')return 'No internet connection. Please check it and try again.';
+  if(c==='auth/user-disabled')return 'This account has been disabled.';
+  return 'Could not sign in ('+(c||'unknown error')+').';
+}
+function cloudNormalize(s){
+  s=s&&typeof s==='object'?s:{};
+  if(!Array.isArray(s.products))s.products=[];
+  if(!Array.isArray(s.booths)||!s.booths.length)s.booths=[{id:'b1',name:'Booth 1',location:'Add location',start:iso(today),end:iso(new Date(today.getTime()+14*864e5)),open:'09:00',close:'21:00',target:0,cost:0}];
+  ['inventory','freezerInventory','supplierProducts','carryover'].forEach(k=>{if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={}});
+  ['transfers','suppliers','orders'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});
+  s.products.forEach(p=>{if(p.cost===undefined)p.cost=0;if(!Array.isArray(p.freshness)||!p.freshness.length)p.freshness=['B','L1','L2'];if(!allowsFreshnessL(p))p.freshness=['B']});
+  return s;
+}
+function cloudDayHasData(day){return Object.keys(day||{}).some(k=>{if(k[0]==='_')return false;const r=day[k]||{};return !!((+r.in||0)||(+r.out||0)||(+r.waste||0)||Object.values(r.fresh||{}).some(v=>+v))})}
+function cloudHasActivity(s){return !!s&&(Object.values(s.inventory||{}).some(cloudDayHasData)||(s.transfers||[]).length>0||(s.suppliers||[]).length>0||(s.orders||[]).length>0||(s.invoice&&Object.keys(s.invoice.sel||{}).length>0))}
+function cloudRefreshUI(){
+  try{
+    ['globalBooth','invBooth','histBooth','fromBooth','toBooth'].forEach(id=>fillSelect(id,state.booths));
+    fillSelect('reportBooth',state.booths,'All booths');fillSelect('transferProduct',state.products);
+    renderAll();
+    const inv=document.getElementById('invoice');if(inv&&inv.classList.contains('active'))renderInvoice();
+    const act=document.querySelector('.nav button.active');if(act&&act.dataset.page==='history')loadHistory();
+  }catch(e){console.error(e)}
+}
+function cloudApply(ns){
+  CLOUD.applying=true;
+  try{state=cloudNormalize(ns);localStorage.setItem('bakeryState_v5',JSON.stringify(state))}finally{CLOUD.applying=false}
+  cloudRefreshUI();
+}
+function cloudDocId(i){return 'c'+String(i).padStart(4,'0')}
+async function cloudPull(meta){
+  const col=CLOUD.db.collection(CLOUD.coll);
+  const docs=await Promise.all(Array.from({length:meta.n},(_,i)=>col.doc(cloudDocId(i)).get()));
+  if(docs.some(d=>!d.exists))throw new Error('incomplete data');
+  const chunks=docs.map(d=>d.data().d||'');
+  const parsed=JSON.parse(chunks.join(''));
+  CLOUD.last=chunks;CLOUD.lastRev=meta.rev;
+  return parsed;
+}
+async function cloudPush(force){
+  const col=CLOUD.db.collection(CLOUD.coll);
+  const json=JSON.stringify(state);const chunks=[];
+  for(let i=0;i<json.length;i+=CLOUD.chunk)chunks.push(json.slice(i,i+CLOUD.chunk));
+  if(!chunks.length)chunks.push('');
+  if(!force&&chunks.length===CLOUD.last.length&&chunks.every((c,i)=>c===CLOUD.last[i]))return;
+  const b=CLOUD.db.batch();
+  chunks.forEach((c,i)=>{if(force||CLOUD.last[i]!==c)b.set(col.doc(cloudDocId(i)),{d:c,i})});
+  for(let i=chunks.length;i<CLOUD.last.length;i++)b.delete(col.doc(cloudDocId(i)));
+  const rev=Date.now()+'-'+CLOUD_DEV+'-'+Math.random().toString(36).slice(2,6);
+  b.set(col.doc('_meta'),{n:chunks.length,rev,by:CLOUD_DEV,at:firebase.firestore.FieldValue.serverTimestamp()});
+  CLOUD.myRev=rev;
+  await b.commit();
+  CLOUD.last=chunks;CLOUD.lastRev=rev;
+}
+function cloudSchedule(){
+  if(!CLOUD.on||!CLOUD.user||!CLOUD.ready)return;
+  cloudStatus('☁ Saving…');clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(cloudFlush,1500);
+}
+async function cloudFlush(){
+  clearTimeout(CLOUD.timer);CLOUD.timer=null;
+  if(!CLOUD.on||!CLOUD.user||!CLOUD.ready)return;
+  if(CLOUD.pushing){CLOUD.again=true;return}
+  CLOUD.pushing=true;
+  try{await cloudPush();CLOUD.fail=false;cloudStatus('☁ Synced','ok')}
+  catch(e){
+    console.error(e);CLOUD.fail=true;
+    cloudStatus(e&&e.code==='permission-denied'?'⚠ Not allowed – check the Firestore rules':'⚠ Not saved to cloud – retrying','bad');
+    if(!(e&&e.code==='permission-denied'))CLOUD.timer=setTimeout(cloudFlush,15000);
+  }
+  CLOUD.pushing=false;
+  if(CLOUD.again){CLOUD.again=false;cloudSchedule()}
+}
+function cloudEditing(){const a=document.activeElement;return !!a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
+function cloudApplyPending(){
+  if(!CLOUD.pending)return;
+  const waited=Date.now()-CLOUD.pendingSince;
+  if(CLOUD.timer||CLOUD.pushing||(cloudEditing()&&waited<15000)){clearTimeout(CLOUD.pt);CLOUD.pt=setTimeout(cloudApplyPending,1500);return}
+  const ns=CLOUD.pending;CLOUD.pending=null;cloudApply(ns);invToast('☁ Updated from another device');cloudStatus('☁ Synced','ok');
+}
+function cloudListen(){
+  if(CLOUD.unsub){try{CLOUD.unsub()}catch(e){}}
+  CLOUD.unsub=CLOUD.db.collection(CLOUD.coll).doc('_meta').onSnapshot(async snap=>{
+    if(!snap.exists||snap.metadata.hasPendingWrites)return;
+    const m=snap.data();if(!m||m.rev===CLOUD.lastRev||m.rev===CLOUD.myRev)return;
+    try{const ns=await cloudPull(m);CLOUD.pending=ns;CLOUD.pendingSince=Date.now();cloudApplyPending()}catch(e){console.error(e)}
+  },e=>{console.error(e);cloudStatus('⚠ Connection problem','bad')});
+}
+function cloudUI(){
+  const c=document.querySelector('.top .controls');if(!c||document.getElementById('cloudStatus'))return;
+  const sp=document.createElement('span');sp.id='cloudStatus';sp.className='pill';sp.textContent='☁ …';
+  const b=document.createElement('button');b.className='secondary';b.id='cloudOut';b.textContent='Sign out';b.onclick=cloudSignOut;
+  c.appendChild(sp);c.appendChild(b);
+}
+async function cloudAfterLogin(user){
+  CLOUD.user=user;CLOUD.ready=false;cloudGate(false);cloudUI();cloudStatus('☁ Connecting…');
+  try{
+    const snap=await CLOUD.db.collection(CLOUD.coll).doc('_meta').get();
+    const linked=localStorage.getItem('bakery_cloud_linked')===user.uid;
+    if(!snap.exists){
+      CLOUD.ready=true;await cloudPush(true);
+    }else{
+      const ns=cloudNormalize(await cloudPull(snap.data()));
+      const same=JSON.stringify(ns)===JSON.stringify(state);
+      let useCloud=true;
+      if(!same&&cloudHasActivity(state)&&!linked){
+        try{localStorage.setItem('bakeryState_v5_before_cloud',JSON.stringify(state))}catch(e){}
+        useCloud=confirm('This device already has data saved on it, and your cloud database already has data too.\n\nOK = use the CLOUD data (this device\'s data is kept as a backup).\nCancel = REPLACE the cloud data with the data on this device.');
+      }
+      CLOUD.ready=true;
+      if(useCloud){if(!same)cloudApply(ns)}else await cloudPush(true);
+    }
+    localStorage.setItem('bakery_cloud_linked',user.uid);
+    CLOUD.fail=false;cloudStatus('☁ Synced','ok');cloudListen();
+  }catch(e){
+    console.error(e);CLOUD.ready=false;
+    if(e&&e.code==='permission-denied'){
+      cloudStatus('⚠ Not allowed','bad');
+      try{await CLOUD.auth.signOut()}catch(x){}
+      cloudGate(true,'This email is not allowed to use the database. Check the Firestore rules (your email must be in the list).');
+    }else{
+      cloudStatus('⚠ Offline – retrying','bad');
+      setTimeout(()=>{if(CLOUD.user===user&&!CLOUD.ready)cloudAfterLogin(user)},10000);
+    }
+  }
+}
+async function cloudSignOut(){
+  if(CLOUD.timer)await cloudFlush();
+  if(CLOUD.fail&&!confirm('Some changes have NOT been saved to the cloud yet. If you sign out now they will be lost.\n\nSign out anyway?'))return;
+  if(!CLOUD.fail&&!confirm('Sign out of this device? Your data stays safe in the cloud.'))return;
+  if(CLOUD.unsub){try{CLOUD.unsub()}catch(e){}}
+  try{await CLOUD.auth.signOut()}catch(e){}
+  localStorage.removeItem('bakeryState_v5');localStorage.removeItem('bakery_cloud_linked');location.reload();
+}
+/* ----- login screen ----- */
+function cloudGateBuild(){
+  if(document.getElementById('cloudGate'))return;
+  const st=document.createElement('style');
+  st.textContent='#cloudGate{position:fixed;inset:0;z-index:1000;background:#fff7ea;display:none;align-items:center;justify-content:center;padding:20px}#cloudGate.show{display:flex}#cloudGate .box{background:#fffdf8;border:1px solid #ead6b8;border-radius:14px;padding:26px 24px;width:min(380px,100%);box-shadow:0 6px 24px #0002;text-align:center}#cloudGate img{width:90px;height:auto;margin-bottom:6px}#cloudGate h2{margin:4px 0 2px;font-size:20px;color:#43200e}#cloudGate p{margin:0 0 14px;font-size:13px;color:#806d5d}#cloudGate input{width:100%;margin:5px 0;padding:11px 12px;font-size:16px}#cloudGate button{width:100%;margin-top:8px;padding:12px;font-size:16px}#cgMsg{margin-top:10px;font-size:13px;color:#b6462d;min-height:18px}';
+  document.head.appendChild(st);
+  const g=document.createElement('div');g.id='cloudGate';
+  g.innerHTML='<div class="box"><img alt="" src="'+((document.querySelector('.brandmark')||{}).src||'')+'"><h2>Dapooer Nusantara</h2><p>Sign in to open your data</p><div id="cgForm"><input id="cgEmail" type="email" placeholder="Email" autocomplete="username" autocapitalize="none"><input id="cgPass" type="password" placeholder="Password" autocomplete="current-password"><button class="primary" id="cgBtn">Sign in</button></div><div id="cgMsg"></div></div>';
+  document.body.appendChild(g);
+  document.getElementById('cgBtn').onclick=cloudLogin;
+  g.addEventListener('keydown',e=>{if(e.key==='Enter')cloudLogin()});
+}
+function cloudGate(show,msg,hideForm){
+  cloudGateBuild();const g=document.getElementById('cloudGate');g.classList.toggle('show',!!show);
+  document.getElementById('cgMsg').textContent=msg||'';document.getElementById('cgMsg').style.color=hideForm?'#806d5d':'#b6462d';
+  document.getElementById('cgForm').style.display=hideForm?'none':'block';
+}
+async function cloudLogin(){
+  const em=document.getElementById('cgEmail').value.trim(),pw=document.getElementById('cgPass').value;
+  if(!em||!pw){cloudGate(true,'Please type your email and password.');return}
+  const btn=document.getElementById('cgBtn');btn.disabled=true;
+  try{await CLOUD.auth.signInWithEmailAndPassword(em,pw);document.getElementById('cgPass').value=''}
+  catch(e){cloudGate(true,cloudErr(e))}
+  btn.disabled=false;
+}
+async function cloudStart(){
+  CLOUD.on=true;cloudGate(true,'Connecting…',true);
+  const U='https://www.gstatic.com/firebasejs/10.12.2/';
+  try{
+    await invLoadScript(U+'firebase-app-compat.js',()=>!!window.firebase);
+    await invLoadScript(U+'firebase-auth-compat.js',()=>!!(window.firebase&&firebase.auth));
+    await invLoadScript(U+'firebase-firestore-compat.js',()=>!!(window.firebase&&firebase.firestore));
+  }catch(e){cloudGate(true,'Could not load the database tools. Please check your internet connection and refresh the page.',true);return}
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    CLOUD.auth=firebase.auth();CLOUD.db=firebase.firestore();
+  }catch(e){console.error(e);cloudGate(true,'The Firebase settings in the website look wrong ('+(e&&e.message||'error')+').',true);return}
+  CLOUD.auth.onAuthStateChanged(u=>{
+    if(u)cloudAfterLogin(u);
+    else{CLOUD.user=null;CLOUD.ready=false;cloudGate(true,'')}
+  });
+}
+window.addEventListener('online',()=>{if(CLOUD.on&&CLOUD.user){if(!CLOUD.ready)cloudAfterLogin(CLOUD.user);else if(CLOUD.fail)cloudSchedule()}});
+window.addEventListener('pagehide',()=>{if(CLOUD.timer)cloudFlush()});
+
+/* ----- Import a backup (.json) made with Export JSON ----- */
+function importData(inp){
+  const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+  const fr=new FileReader();
+  fr.onload=()=>{
+    let d;try{d=JSON.parse(fr.result)}catch(e){alert('That file is not a valid backup (.json) file.');return}
+    if(!d||!Array.isArray(d.products)||!Array.isArray(d.booths)){alert('That file does not look like a Dapooer Nusantara backup.');return}
+    if(!confirm('Import this backup?\n\nIt will REPLACE all the data currently in the website (products, booths, inventory, invoices).'+(CLOUD.on?' It will also replace the data in the cloud, for every device.':'')))return;
+    try{localStorage.setItem('bakeryState_v5_before_import',JSON.stringify(state))}catch(e){}
+    state=cloudNormalize(d);saveState();cloudRefreshUI();alert('Backup imported.');
+  };
+  fr.readAsText(f);
+}
+
+if(FIREBASE_CONFIG)cloudStart();
 </script>
 </body></html>
