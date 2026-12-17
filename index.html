@@ -107,6 +107,10 @@ input,select,button,textarea{font:inherit}input,select,textarea{border:1px solid
  @page{margin:14mm}
 }
 .inv-export{max-width:none !important}.inv-export .inv-token{background:none;padding:0}
+.rowact{white-space:nowrap}.rowact button{margin-right:4px}
+.appToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3a2a1c;color:#fff;padding:10px 18px;border-radius:22px;font-size:13px;z-index:1100;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}.appToast.show{opacity:1}
+.pastebox{border:1px solid var(--line);border-radius:8px;padding:10px;background:#fffdf8;margin:8px 0;font-size:13px}
+.pastebox textarea{width:100%;min-height:70px;font-size:12px}
 </style>
 <style id="mobile-version-style">
 @media (max-width: 700px){
@@ -246,7 +250,7 @@ html{-webkit-text-size-adjust:100%}
 </div>
 </aside>
 <main class="main">
-<div class="top"><h1 id="title">Dashboard</h1><div class="controls"><input id="globalDate" type="date"/><select id="globalBooth"></select><button class="secondary" onclick="exportData()">Export JSON</button><button class="secondary" onclick="document.getElementById('importFile').click()">Import JSON</button><input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)"/><button class="primary" onclick="backup()">Backup</button></div></div>
+<div class="top"><h1 id="title">Dashboard</h1><div class="controls"><input id="globalDate" type="date"/><select id="globalBooth"></select><button class="secondary" onclick="exportData()">Export JSON</button><button class="secondary" onclick="copyPageTable()" title="Copy the table on this tab as text (paste into Google Sheets, Excel or WhatsApp)">📋 Copy table</button><button class="secondary" onclick="document.getElementById('importFile').click()">Import JSON</button><input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)"/><button class="primary" onclick="backup()">Backup</button></div></div>
 <section class="page active" id="dashboard">
 <div class="cards">
 <div class="card"><div class="label">Sales today</div><div class="value" id="dashSales">Rp 0</div></div>
@@ -259,7 +263,7 @@ html{-webkit-text-size-adjust:100%}
 <div class="panel"><h2>Quick notes</h2><div class="small">Choose a booth and date above, then open <b>Daily Inventory</b>. Each product variant is now its own product. Each booth/date is saved separately. Nothing is deleted when the day changes.</div></div>
 </section>
 <section class="page" id="inventory">
-<div class="panel"><div class="row"><div><b>Daily Inventory</b><div class="small">Enter up to 3 freshness lines for both MASUK and SISA; their totals are calculated automatically. WASTE is manually discarded/expired stock. JUAL = MASUK − SISA − WASTE.</div></div><div class="grow"></div><button class="secondary" onclick="clearInventory()">Clear data</button><button class="secondary" onclick="printDailyReport()">🖨 Normal Print</button><button class="secondary" onclick="printDetailedInventory()">🖨 Detailed Inventory Print</button><button class="secondary" onclick="printStaffProductionSheet()">🖨 Staff Production Sheet</button></div></div>
+<div class="panel"><div class="row"><div><b>Daily Inventory</b><div class="small">Enter up to 3 freshness lines for both MASUK and SISA; their totals are calculated automatically. WASTE is manually discarded/expired stock. JUAL = MASUK − SISA − WASTE.</div></div><div class="grow"></div><button class="secondary" onclick="copyDay()">📋 Copy day</button><button class="secondary" onclick="openPasteDay()">📥 Paste day</button><button class="secondary" onclick="clearInventory()">Clear data</button><button class="secondary" onclick="printDailyReport()">🖨 Normal Print</button><button class="secondary" onclick="printDetailedInventory()">🖨 Detailed Inventory Print</button><button class="secondary" onclick="printStaffProductionSheet()">🖨 Staff Production Sheet</button></div></div>
 <div class="panel"><div class="row"><label>Booth <select id="invBooth"></select></label><label>Date <input id="invDate" type="date"/></label><label>Search <input id="invSearch" placeholder="Product..."/></label></div></div>
 <div class="panel"><div class="tablewrap"><table class="table"><thead><tr><th>#</th><th class="name">Nama Kue</th><th>Harga Jual</th><th>Harga Modal</th><th>MASUK</th><th>SISA</th><th>WASTE</th><th>JUAL</th><th>TOTAL</th></tr></thead><tbody id="invBody"></tbody></table></div></div><div class="panel"><h2>Supplier Payment Summary (Today)</h2><div class="small">Calculated using Harga Modal × JUAL quantity.</div><div id="supplierDebtSummary"></div></div>
 
@@ -775,8 +779,15 @@ function startNewDay(){
   alert('New day started. Enter booth stock, freezer stock, waste, and freshness manually for this date.');
 }
 function copyPrevious(){alert('Use Leftover Carryover to move yesterday\'s remaining stock into today\'s booth or freezer. Previous-day records are kept unchanged.')}
-function loadHistory(){let b=document.getElementById('histBooth').value,d=document.getElementById('histDate').value,day=state.inventory[key(b,d)]||{};let rows=state.products.map(p=>{let r=day[p.id]||{};let sold=getSold(r),waste=getWaste(r);return `<tr><td>${esc(p.name)}</td><td>${r.in||0}</td><td>${r.out||0}</td><td>${waste}</td><td>${sold}</td><td>${money(sold*p.price)}</td><td>${esc((r.freshLevels||['B','L1','L2']).map((lv,i)=>lv+': '+((r.fresh||{})[i]||0)).join(' · '))}</td></tr>`}).join('');document.getElementById('historyOut').innerHTML=`<div class="small">Booth: ${esc(state.booths.find(x=>x.id===b)?.name||'')} · Date: ${d}</div><div class="tablewrap"><table class="table"><thead><tr><th>Product</th><th>MASUK</th><th>SISA</th><th>WASTE</th><th>JUAL</th><th>Total sales</th><th>Freshness</th></tr></thead><tbody>${rows}</tbody></table></div>`}
+function historyFresh(p,r){
+  const mi=r.inFresh||r.fresh||{},mo=r.outFresh||{};
+  const lv=FRESH_LEVELS.filter(x=>productLevels(p).includes(x)||Number(mi[x])>0||Number(mo[x])>0);
+  const line=(label,m)=>'<div><b>'+label+':</b> '+lv.map(x=>esc(x)+' '+(Number(m[x])||0)).join(' · ')+'</div>';
+  return line('MASUK',mi)+line('SISA',mo);
+}
+function loadHistory(){let b=document.getElementById('histBooth').value,d=document.getElementById('histDate').value,day=state.inventory[key(b,d)]||{};let rows=state.products.map(p=>{let r=day[p.id]||{};let sold=getSold(r),waste=getWaste(r);return `<tr><td>${esc(p.name)}</td><td>${r.in||0}</td><td>${r.out||0}</td><td>${waste}</td><td>${sold}</td><td>${money(sold*p.price)}</td><td>${historyFresh(p,r)}</td></tr>`}).join('');document.getElementById('historyOut').innerHTML=`<div class="small">Booth: ${esc(state.booths.find(x=>x.id===b)?.name||'')} · Date: ${d}</div><div class="tablewrap"><table class="table"><thead><tr><th>Product</th><th>MASUK</th><th>SISA</th><th>WASTE</th><th>JUAL</th><th>Total sales</th><th>Freshness</th></tr></thead><tbody>${rows}</tbody></table></div>`}
 function renderTransfers(){
+  try{updateTransferFreshnessOptions()}catch(e){}
   const view=document.getElementById('transferViewDate');
   const selected=view?.value||iso(today);
   const list=document.getElementById('transferList');
@@ -1023,7 +1034,7 @@ function openBulkFresh(){
   <div class="row" style="margin:8px 0"><button type="button" class="secondary" onclick="setFreshBoxes('bulk',['B'])">Only B</button><button type="button" class="secondary" onclick="setFreshBoxes('bulk',['B','L1','L2'])">B, L1, L2</button><button type="button" class="secondary" onclick="setFreshBoxes('bulk',['B','L1','L2','L3'])">B, L1–L3</button><button type="button" class="secondary" onclick="setFreshBoxes('bulk',FRESH_LEVELS)">All</button></div>
   <div class="row" style="margin:8px 0"><input id="bulkSearch" type="search" placeholder="Search product…" oninput="bulkFilter()" style="flex:1 1 140px"><button type="button" class="secondary" onclick="bulkTick(true)">☑ Select all shown</button><button type="button" class="secondary" onclick="bulkTick(false)">☐ Deselect all</button></div>
   <div id="bulkList" class="bulklist">${state.products.map(p=>`<label class="bulkrow" data-n="${esc(String(p.name).toLowerCase())}"><input type="checkbox" value="${p.id}"><span>${esc(p.name)}</span><span class="small">${productLevels(p).join(', ')}</span></label>`).join('')}</div>
-  <br><button class="primary" onclick="applyBulkFresh()">Apply to ticked products</button>`);
+  <br><div class="row"><button class="primary" onclick="applyBulkFresh()">Apply to ticked products</button><div class="grow"></div><button class="secondary danger" onclick="deleteTickedProducts()">Delete ticked products</button></div>`);
 }
 function bulkFilter(){const q=(document.getElementById('bulkSearch').value||'').trim().toLowerCase();document.querySelectorAll('#bulkList .bulkrow').forEach(r=>{r.style.display=!q||r.dataset.n.includes(q)?'':'none'})}
 function bulkTick(on){document.querySelectorAll('#bulkList .bulkrow').forEach(r=>{if(r.style.display!=='none')r.querySelector('input').checked=on})}
@@ -1033,10 +1044,10 @@ function applyBulkFresh(){
   state.products.forEach(p=>{if(ids.includes(p.id))p.freshness=lv.slice()});
   save();closeModal();alert(ids.length+' product(s) now use: '+lv.join(', '));
 }
-function renderProducts(){document.getElementById('productBody').innerHTML=state.products.map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td>${money(p.cost||0)}</td><td>${money(p.price||0)}</td><td>${productLevels(p).join(', ')}</td><td><button class="secondary" onclick="openProduct('${p.id}')">Edit</button></td></tr>`).join('')}
-function openProduct(id){let p=state.products.find(x=>x.id===id)||{id:'p'+Date.now(),code:'',name:'',price:0,cost:0,freshness:['B','L1','L2']};openModal(id?'Edit Product':'Add Product',`<div class="formgrid"><label>Code<input id="mCode" value="${esc(p.code)}"></label><label>Cost to buy / unit (IDR) (IDR)<input id="mCost" type="number" min="0" value="${p.cost||0}"></label><label>Sell price / unit (IDR) (IDR)<input id="mPrice" type="number" min="0" value="${p.price||0}"></label><label class="full">Product name<input id="mName" value="${esc(p.name)}"></label><div class="full"><b style="font-size:13px">Freshness levels for this product</b><div class="small" style="margin:2px 0 6px">B is always included. Tick every L level this product can have. These become the lines in Daily Inventory.</div>${freshBoxes(productLevels(p),'pm')}<div class="row" style="margin-top:6px"><button type="button" class="secondary" onclick="setFreshBoxes('pm',['B'])">Only B</button><button type="button" class="secondary" onclick="setFreshBoxes('pm',['B','L1','L2'])">B, L1, L2</button><button type="button" class="secondary" onclick="setFreshBoxes('pm',['B','L1','L2','L3'])">B, L1–L3</button><button type="button" class="secondary" onclick="setFreshBoxes('pm',FRESH_LEVELS)">All</button></div></div></div><br><button class="primary" onclick="saveProduct('${p.id}')">Save</button>`)}
+function renderProducts(){document.getElementById('productBody').innerHTML=state.products.map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td>${money(p.cost||0)}</td><td>${money(p.price||0)}</td><td>${productLevels(p).join(', ')}</td><td class="rowact"><button class="secondary" onclick="openProduct('${p.id}')">Edit</button><button class="secondary" title="Make a copy of this product" onclick="duplicateProduct('${p.id}')">Duplicate</button><button class="secondary danger" onclick="deleteProduct('${p.id}')">Delete</button></td></tr>`).join('')}
+function openProduct(id){let p=state.products.find(x=>x.id===id)||{id:'p'+Date.now(),code:'',name:'',price:0,cost:0,freshness:['B','L1','L2']};openModal(id?'Edit Product':'Add Product',`<div class="formgrid"><label>Code<input id="mCode" value="${esc(p.code)}"></label><label>Cost to buy / unit (IDR) (IDR)<input id="mCost" type="number" min="0" value="${p.cost||0}"></label><label>Sell price / unit (IDR) (IDR)<input id="mPrice" type="number" min="0" value="${p.price||0}"></label><label class="full">Product name<input id="mName" value="${esc(p.name)}"></label><div class="full"><b style="font-size:13px">Freshness levels for this product</b><div class="small" style="margin:2px 0 6px">B is always included. Tick every L level this product can have. These become the lines in Daily Inventory.</div>${freshBoxes(productLevels(p),'pm')}<div class="row" style="margin-top:6px"><button type="button" class="secondary" onclick="setFreshBoxes('pm',['B'])">Only B</button><button type="button" class="secondary" onclick="setFreshBoxes('pm',['B','L1','L2'])">B, L1, L2</button><button type="button" class="secondary" onclick="setFreshBoxes('pm',['B','L1','L2','L3'])">B, L1–L3</button><button type="button" class="secondary" onclick="setFreshBoxes('pm',FRESH_LEVELS)">All</button></div></div></div><br><div class="row"><button class="primary" onclick="saveProduct('${p.id}')">Save</button>${state.products.some(x=>x.id===p.id)?`<div class="grow"></div><button class="secondary danger" onclick="deleteProduct('${p.id}')">Delete product</button>`:''}</div>`)}
 function saveProduct(id){let obj={id,code:document.getElementById('mCode').value,name:document.getElementById('mName').value,price:Number(document.getElementById('mPrice').value)||0,cost:Number(document.getElementById('mCost').value)||0,freshness:readFreshBoxes('pm')};let i=state.products.findIndex(x=>x.id===id);if(i>=0)state.products[i]=obj;else state.products.push(obj);save();closeModal()}
-function renderBooths(){document.getElementById('boothList').innerHTML=state.booths.map(b=>`<div class="booth"><h3>${esc(b.name)}</h3><div>${esc(b.location)}</div><div class="small">${b.start} → ${b.end} · ${b.open}–${b.close}</div><div style="margin-top:9px">${money(b.target)} sales target</div><br><button class="secondary" onclick="openBooth('${b.id}')">Edit</button></div>`).join('')}
+function renderBooths(){document.getElementById('boothList').innerHTML=state.booths.map(b=>`<div class="booth"><h3>${esc(b.name)}</h3><div>${esc(b.location)}</div><div class="small">${b.start} → ${b.end} · ${b.open}–${b.close}</div><div style="margin-top:9px">${money(b.target)} sales target</div><br><div class="row"><button class="secondary" onclick="openBooth('${b.id}')">Edit</button><button class="secondary" title="Make a copy of this booth" onclick="duplicateBooth('${b.id}')">Duplicate</button></div></div>`).join('')}
 function openBooth(id){let b=state.booths.find(x=>x.id===id)||{id:'b'+Date.now(),name:'',location:'',start:iso(today),end:iso(new Date(today.getTime()+13*864e5)),open:'09:00',close:'21:00',target:0,cost:0};openModal(id?'Edit Booth':'Add Booth',`<div class="formgrid"><label>Name<input id="bn" value="${esc(b.name)}"></label><label>Location<input id="bl" value="${esc(b.location)}"></label><label>Contract start<input id="bs" type="date" value="${b.start}"></label><label>Contract end<input id="be" type="date" value="${b.end}"></label><label>Open time<input id="bo" type="time" value="${b.open}"></label><label>Close time<input id="bc" type="time" value="${b.close}"></label><label>Sales target<input id="bt" type="number" value="${b.target||0}"></label><label>Fixed booth cost<input id="bco" type="number" value="${b.cost||0}"></label></div><br><button class="primary" onclick="saveBooth('${b.id}')">Save</button>`)}
 function saveBooth(id){let b={id,name:bn.value,location:bl.value,start:bs.value,end:be.value,open:bo.value,close:bc.value,target:Number(bt.value)||0,cost:Number(bco.value)||0};let i=state.booths.findIndex(x=>x.id===id);if(i>=0)state.booths[i]=b;else state.booths.push(b);save();closeModal();init()}
 function supplierLocked(s){let created=new Date(s.created);let lock=new Date(created);lock.setDate(lock.getDate()+1);lock.setHours(18,0,0,0);return new Date()>=lock}
@@ -1356,7 +1367,7 @@ function printDetailedInventory(){
 
   function formatLevels(map){
     return levels.filter(l=>Number(map?.[l])>0)
-      .map(l=>`${l} ${Number(map[l])}`)
+      .map(l=>`${l} = ${Number(map[l])}`)
       .join('<br>') || '-';
   }
 
@@ -1400,14 +1411,14 @@ function printStaffProductionSheet(){
   function formatMasuk(obj){
     return levels
       .filter(level => Number(obj?.[level])>0)
-      .map(level => `${level} ${obj[level]}`)
+      .map(level => `${level} = ${obj[level]}`)
       .join("<br>") || "-";
   }
 
   function formatBlankSisa(obj){
     let active = levels.filter(level => Number(obj?.[level])>0);
     if(active.length===0) active=["B"];
-    return active.map(level => `${level} __________`).join("<br>");
+    return active.map(level => `${level} = __________`).join("<br>");
   }
 
   let rows=state.products.map(p=>{
@@ -1904,6 +1915,143 @@ async function invMakePdf(){
   const safe=t=>String(t||'').replace(/[^A-Za-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'');
   let no='';try{const d=document.createElement('div');d.innerHTML=(inv.blocks.find(b=>b.id==='m')||{}).html||'';const m=d.textContent.match(/No\.\s*Invoice\s*:\s*([^\n]*?)\s*(Tanggal|$)/i);no=m?m[1]:''}catch(e){}
   doc.save('Invoice_'+(safe(no)||'Dapooer')+'_'+(inv.date||'')+'.pdf');
+}
+
+
+/* ===== Toast, delete / duplicate, copy & paste ===== */
+function appToast(t){
+  let e=document.getElementById('appToast');
+  if(!e){e=document.createElement('div');e.id='appToast';e.className='appToast';document.body.appendChild(e)}
+  e.textContent=t;e.classList.add('show');clearTimeout(appToast.t);appToast.t=setTimeout(()=>e.classList.remove('show'),2800);
+}
+function invToast(t){appToast(t)}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}
+}
+
+/* --- products: delete & duplicate --- */
+function purgeProducts(ids){
+  const set=new Set(ids);
+  try{localStorage.setItem('bakeryState_v5_before_delete',JSON.stringify(state))}catch(e){}
+  state.products=state.products.filter(p=>!set.has(p.id));
+  Object.values(state.inventory||{}).forEach(day=>{if(day&&typeof day==='object')ids.forEach(id=>{delete day[id]})});
+  Object.values(state.carryover||{}).forEach(d=>{if(d&&typeof d==='object')ids.forEach(id=>{delete d[id]})});
+  Object.values(state.freezerInventory||{}).forEach(d=>{if(d&&typeof d==='object')ids.forEach(id=>{delete d[id]})});
+  Object.keys(state.supplierProducts||{}).forEach(k=>{if(Array.isArray(state.supplierProducts[k]))state.supplierProducts[k]=state.supplierProducts[k].filter(x=>!set.has(x))});
+  state.transfers=(state.transfers||[]).filter(t=>!set.has(t.productId));
+  (state.orders||[]).forEach(o=>{if(Array.isArray(o.lines))o.lines=o.lines.filter(l=>!set.has(l.productId))});
+  if(state.invoice&&state.invoice.sel)ids.forEach(id=>{delete state.invoice.sel[id]});
+  saveState();cloudRefreshUI();
+}
+function deleteProduct(id){
+  const p=state.products.find(x=>x.id===id);if(!p)return;
+  if(!confirm('Delete "'+p.name+'"?\n\nIt is removed from Products, Daily Inventory, History, Transfers, Orders and the Invoice list, including any stock already entered for it on past dates.\n\nThis cannot be undone (unless you import a backup).'))return;
+  purgeProducts([id]);closeModal();appToast('Deleted: '+p.name);
+}
+function deleteTickedProducts(){
+  const ids=[...document.querySelectorAll('#bulkList input:checked')].map(x=>x.value);
+  if(!ids.length){alert('Please tick the products you want to delete.');return}
+  if(!confirm('Delete '+ids.length+' product(s)?\n\nThey are removed everywhere, including stock already entered on past dates.\n\nThis cannot be undone (unless you import a backup).'))return;
+  purgeProducts(ids);closeModal();appToast(ids.length+' product(s) deleted');
+}
+function duplicateProduct(id){
+  const p=state.products.find(x=>x.id===id);if(!p)return;
+  const n=JSON.parse(JSON.stringify(p));n.id='p'+Date.now()+Math.random().toString(36).slice(2,5);n.name=p.name+' (copy)';
+  const i=state.products.findIndex(x=>x.id===id);state.products.splice(i+1,0,n);
+  saveState();cloudRefreshUI();openProduct(n.id);appToast('Copy created – rename it and click Save');
+}
+function duplicateBooth(id){
+  const b=state.booths.find(x=>x.id===id);if(!b)return;
+  const n=JSON.parse(JSON.stringify(b));n.id='b'+Date.now()+Math.random().toString(36).slice(2,5);n.name=b.name+' (copy)';
+  state.booths.splice(state.booths.findIndex(x=>x.id===id)+1,0,n);
+  saveState();cloudRefreshUI();openBooth(n.id);appToast('Booth copied – rename it and click Save');
+}
+
+/* --- Daily Inventory: copy a booth/date and paste it somewhere else --- */
+const CLIP_KEY='bakery_clip_day',CLIP_TAG='DAPOOER_DAY::';
+function dayRowHasData(r){return !!r&&!!((+r.in||0)||(+r.out||0)||(+r.waste||0))}
+function copyDay(){
+  const b=document.getElementById('invBooth').value,d=document.getElementById('invDate').value;
+  if(!b||!d){alert('Choose a booth and date first.');return}
+  readInventory();saveState();
+  const day=state.inventory[key(b,d)]||{};const rows={},names={};let n=0;
+  Object.keys(day).forEach(pid=>{
+    if(pid[0]==='_')return;const r=day[pid];if(!r||typeof r!=='object')return;
+    const prod=state.products.find(x=>x.id===pid);if(!prod)return;
+    rows[pid]=JSON.parse(JSON.stringify({in:r.in||0,out:r.out||0,waste:r.waste||0,inFresh:r.inFresh||r.fresh||{},inFreshLevels:r.inFreshLevels||r.freshLevels||null,outFresh:r.outFresh||{},outFreshLevels:r.outFreshLevels||null}));
+    names[pid]=prod.name;if(dayRowHasData(r))n++;
+  });
+  if(!n){alert('There is no data entered for this booth and date yet, so there is nothing to copy.');return}
+  const clip={v:1,booth:b,boothName:(state.booths.find(x=>x.id===b)||{}).name||'',date:d,count:n,rows,names};
+  const txt=JSON.stringify(clip);
+  try{localStorage.setItem(CLIP_KEY,txt)}catch(e){}
+  copyText(CLIP_TAG+txt);
+  appToast('Copied: '+clip.boothName+' · '+d+' ('+n+' products with data). Now click Paste day.');
+}
+function readClip(text){
+  let t=(text||'').trim();
+  if(!t){try{t=localStorage.getItem(CLIP_KEY)||''}catch(e){}}
+  if(!t)return null;
+  if(t.startsWith(CLIP_TAG))t=t.slice(CLIP_TAG.length);
+  try{const c=JSON.parse(t);return c&&c.rows&&typeof c.rows==='object'?c:null}catch(e){return null}
+}
+function clipSummary(c){return c?esc(c.boothName||'booth')+' · '+esc(c.date)+' — '+c.count+' products with data':'<i>Nothing copied yet</i>'}
+function openPasteDay(){
+  const b=document.getElementById('invBooth').value,d=document.getElementById('invDate').value;
+  const c=readClip('');
+  openModal('Paste day',`<div class="pastebox"><b>Copied data:</b> <span id="pdSrc">${clipSummary(c)}</span></div>
+  <div class="formgrid"><label>Paste into booth<select id="pdBooth">${state.booths.map(x=>`<option value="${x.id}" ${x.id===b?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label>Paste into date<input id="pdDate" type="date" value="${d||iso(today)}"></label></div>
+  <div class="pastebox"><b>What to paste</b><div class="row" style="margin-top:6px"><label><input type="checkbox" id="pdIn" checked> MASUK</label><label><input type="checkbox" id="pdOut" checked> SISA</label><label><input type="checkbox" id="pdWaste" checked> WASTE</label></div><div class="small">Only the ticked parts are replaced for the products that were copied. Other products are not touched.</div></div>
+  <details class="pastebox"><summary style="cursor:pointer">Copied on another device? Paste the copied text here</summary><textarea id="pdText" placeholder="Paste here (Ctrl+V), the text starts with DAPOOER_DAY::" oninput="document.getElementById('pdSrc').innerHTML=clipSummary(readClip(this.value))"></textarea></details>
+  <br><button class="primary" onclick="applyPasteDay()">Paste</button>`);
+}
+function applyPasteDay(){
+  const c=readClip(document.getElementById('pdText').value);
+  if(!c){alert('Nothing to paste yet. Click "Copy day" first, or paste copied text in the box.');return}
+  const tb=document.getElementById('pdBooth').value,td=document.getElementById('pdDate').value;
+  const pi=document.getElementById('pdIn').checked,po=document.getElementById('pdOut').checked,pw=document.getElementById('pdWaste').checked;
+  if(!tb||!td){alert('Choose a booth and a date.');return}
+  if(!pi&&!po&&!pw){alert('Tick at least one of MASUK, SISA or WASTE.');return}
+  prepareDailyCarryOver(tb,td);const day=getDay(tb,td);
+  const byName={};state.products.forEach(p=>{byName[String(p.name).trim().toLowerCase()]=p.id});
+  const jobs=[];
+  Object.keys(c.rows).forEach(pid=>{
+    let id=state.products.some(p=>p.id===pid)?pid:byName[String((c.names||{})[pid]||'').trim().toLowerCase()];
+    if(id)jobs.push([id,c.rows[pid]]);
+  });
+  if(!jobs.length){alert('None of the copied products exist any more, nothing was pasted.');return}
+  const existing=jobs.some(([id])=>{const r=day[id];return r&&((pi&&+r.in)||(po&&+r.out)||(pw&&+r.waste))});
+  const tName=(state.booths.find(x=>x.id===tb)||{}).name||'';
+  if(existing&&!confirm('There is already data for '+tName+' on '+td+'.\n\nReplace the ticked parts with the copied data?'))return;
+  jobs.forEach(([id,src])=>{
+    const r=day[id]=day[id]||{in:0,out:0,waste:0,fresh:{}};
+    if(pi){r.in=Number(src.in)||0;r.inFresh=Object.assign({},src.inFresh);r.fresh=r.inFresh;if(src.inFreshLevels){r.inFreshLevels=src.inFreshLevels.slice();r.freshLevels=r.inFreshLevels}}
+    if(po){r.out=Number(src.out)||0;r.outFresh=Object.assign({},src.outFresh);if(src.outFreshLevels)r.outFreshLevels=src.outFreshLevels.slice()}
+    if(pw){r.waste=Number(src.waste)||0}
+  });
+  saveState();closeModal();
+  document.getElementById('invBooth').value=tb;document.getElementById('invDate').value=td;
+  cloudRefreshUI();renderInventory();
+  appToast('Pasted '+jobs.length+' products into '+tName+' · '+td);
+}
+
+/* --- copy the table on the current tab as text --- */
+function tableToText(t){
+  return [...t.rows].map(r=>[...r.cells].map(c=>{
+    const k=c.cloneNode(true);
+    k.querySelectorAll('button,.noprint').forEach(x=>x.remove());
+    k.querySelectorAll('select').forEach(x=>x.replaceWith(document.createTextNode(' '+(x.selectedOptions[0]?x.selectedOptions[0].textContent:'')+' ')));
+    k.querySelectorAll('input').forEach(x=>{if(x.type==='checkbox')x.replaceWith(document.createTextNode(x.checked?'Yes ':'No '));else x.replaceWith(document.createTextNode(' '+x.value+' '))});
+    return k.textContent.replace(/\s+/g,' ').trim();
+  }).join('\t')).join('\n');
+}
+async function copyPageTable(){
+  const pg=document.querySelector('.page.active');
+  const tables=pg?[...pg.querySelectorAll('table')].filter(t=>t.rows.length>0):[];
+  if(!tables.length){appToast('There is no table on this tab to copy.');return}
+  const ok=await copyText(tables.map(tableToText).join('\n\n'));
+  appToast(ok?'Table copied. Paste it into Google Sheets, Excel or WhatsApp.':'Could not copy. Please try again.');
 }
 
 /* ===== Cloud sync (Firebase) =====
