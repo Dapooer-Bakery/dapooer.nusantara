@@ -250,7 +250,7 @@ html{-webkit-text-size-adjust:100%}
 </div>
 </aside>
 <main class="main">
-<div class="top"><h1 id="title">Dashboard</h1><div class="controls"><input id="globalDate" type="date"/><select id="globalBooth"></select><button class="secondary" onclick="exportData()">Export JSON</button><button class="secondary" onclick="copyPageTable()" title="Copy the table on this tab as text (paste into Google Sheets, Excel or WhatsApp)">📋 Copy table</button><button class="secondary" onclick="document.getElementById('importFile').click()">Import JSON</button><input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)"/><button class="primary" onclick="backup()">Backup</button></div></div>
+<div class="top"><h1 id="title">Dashboard</h1><div class="controls"><input id="globalDate" type="date"/><select id="globalBooth" style="display:none"></select><button class="secondary" onclick="exportData()">Export JSON</button><button class="secondary" onclick="copyPageTable()" title="Copy the table on this tab as text (paste into Google Sheets, Excel or WhatsApp)">📋 Copy table</button><button class="secondary" onclick="document.getElementById('importFile').click()">Import JSON</button><input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)"/><button class="primary" onclick="backup()">Backup</button></div></div>
 <section class="page active" id="dashboard">
 <div class="cards">
 <div class="card"><div class="label">Sales today</div><div class="value" id="dashSales">Rp 0</div></div>
@@ -260,12 +260,15 @@ html{-webkit-text-size-adjust:100%}
 <div class="card"><div class="label">Low stock alerts</div><div class="value red" id="dashAlerts">0</div></div>
 </div>
 <div class="panel"><h2>Today's booth performance</h2><div class="boothgrid" id="boothPerformance"></div></div>
-<div class="panel"><h2>Quick notes</h2><div class="small">Choose a booth and date above, then open <b>Daily Inventory</b>. Each product variant is now its own product. Each booth/date is saved separately. Nothing is deleted when the day changes.</div></div>
+<div class="panel"><h2>Quick notes</h2><div class="small">Choose the date above to see the totals for that day. Open <b>Daily Inventory</b> to enter stock and payments. Each booth/date is saved separately. Nothing is deleted when the day changes.</div></div>
 </section>
 <section class="page" id="inventory">
 <div class="panel"><div class="row"><div><b>Daily Inventory</b><div class="small">Enter up to 3 freshness lines for both MASUK and SISA; their totals are calculated automatically. WASTE is manually discarded/expired stock. JUAL = MASUK − SISA − WASTE.</div></div><div class="grow"></div><button class="secondary" onclick="copyDay()">📋 Copy day</button><button class="secondary" onclick="openPasteDay()">📥 Paste day</button><button class="secondary" onclick="clearInventory()">Clear data</button><button class="secondary" onclick="printDailyReport()">🖨 Normal Print</button><button class="secondary" onclick="printDetailedInventory()">🖨 Detailed Inventory Print</button><button class="secondary" onclick="printStaffProductionSheet()">🖨 Staff Production Sheet</button></div></div>
 <div class="panel"><div class="row"><label>Booth <select id="invBooth"></select></label><label>Date <input id="invDate" type="date"/></label><label>Search <input id="invSearch" placeholder="Product..."/></label></div></div>
-<div class="panel"><div class="tablewrap"><table class="table"><thead><tr><th>#</th><th class="name">Nama Kue</th><th>Harga Jual</th><th>Harga Modal</th><th>MASUK</th><th>SISA</th><th>WASTE</th><th>JUAL</th><th>TOTAL</th></tr></thead><tbody id="invBody"></tbody></table></div></div><div class="panel"><h2>Supplier Payment Summary (Today)</h2><div class="small">Calculated using Harga Modal × JUAL quantity.</div><div id="supplierDebtSummary"></div></div>
+<div class="panel"><div class="tablewrap"><table class="table"><thead><tr><th>#</th><th class="name">Nama Kue</th><th>Harga Jual</th><th>Harga Modal</th><th>MASUK</th><th>SISA</th><th>WASTE</th><th>JUAL</th><th>TOTAL</th></tr></thead><tbody id="invBody"></tbody></table></div></div>
+<div class="panel" id="payPanel"><h2>Payments received</h2><div class="small">Type how much you were paid by QRIS and by cash for this booth and date. The QRIS fee % is set per booth in the Booths tab.</div>
+<div class="formgrid" style="margin-top:8px"><label>QRIS (amount before the fee is taken)<input id="payQris" type="number" min="0" step="any" inputmode="decimal" placeholder="0" oninput="savePay()"></label><label>Cash<input id="payCash" type="number" min="0" step="any" inputmode="decimal" placeholder="0" oninput="savePay()"></label></div><div id="payInfo" style="margin-top:10px"></div></div>
+<div class="panel"><h2>Supplier Payment Summary (Today)</h2><div class="small">Calculated using Harga Modal × JUAL quantity.</div><div id="supplierDebtSummary"></div></div>
 
 </section>
 <section class="page" id="history"><div class="panel"><div class="row"><b>Inventory History</b><div class="grow"></div><select id="histBooth"></select><input id="histDate" type="date"/><button class="primary" onclick="loadHistory()">View</button></div></div><div class="panel" id="historyOut"></div></section>
@@ -439,7 +442,7 @@ function nav(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>nav(b.dataset.page));
 function fillSelect(id,items,placeholder){let s=document.getElementById(id); if(!s)return; let old=s.value;s.innerHTML=(placeholder?`<option value="">${placeholder}</option>`:'')+items.map(x=>`<option value="${esc(x.id)}">${esc(x.name||x)}</option>`).join(''); if(items.some(x=>x.id===old))s.value=old}
 function init(){let d=iso(today);document.getElementById('globalDate').value=d;document.getElementById('invDate').value=d;document.getElementById('histDate').value=d;document.getElementById('transferDate').value=d;
-document.getElementById('transferViewDate').value=d;document.getElementById('reportStart').value=d;document.getElementById('reportEnd').value=d;fillSelect('globalBooth',state.booths);fillSelect('invBooth',state.booths);fillSelect('histBooth',state.booths);fillSelect('fromBooth',state.booths);fillSelect('toBooth',state.booths);fillSelect('reportBooth',state.booths,'All booths');document.getElementById('globalBooth').value=state.booths[0]?.id||'';document.getElementById('invBooth').value=state.booths[0]?.id||'';document.getElementById('histBooth').value=state.booths[0]?.id||'';document.getElementById('fromBooth').value=state.booths[0]?.id||'';document.getElementById('toBooth').value=state.booths[1]?.id||state.booths[0]?.id||'';fillSelect('transferProduct',state.products);document.getElementById('globalDate').onchange=()=>{autoSaveInventory();document.getElementById('invDate').value=document.getElementById('globalDate').value;document.getElementById('transferViewDate').value=document.getElementById('globalDate').value;renderInventory();renderOrders();renderTransfers();};document.getElementById('globalBooth').onchange=()=>{document.getElementById('invBooth').value=document.getElementById('globalBooth').value;renderInventory()};document.getElementById('invBooth').onchange=renderInventory;document.getElementById('transferViewDate').onchange=renderTransfers;document.getElementById('invDate').onchange=renderInventory;document.getElementById('invSearch').oninput=renderInventory;renderAll()}
+document.getElementById('transferViewDate').value=d;document.getElementById('reportStart').value=d;document.getElementById('reportEnd').value=d;fillSelect('globalBooth',state.booths);fillSelect('invBooth',state.booths);fillSelect('histBooth',state.booths);fillSelect('fromBooth',state.booths);fillSelect('toBooth',state.booths);fillSelect('reportBooth',state.booths,'All booths');document.getElementById('globalBooth').value=state.booths[0]?.id||'';document.getElementById('invBooth').value=state.booths[0]?.id||'';document.getElementById('histBooth').value=state.booths[0]?.id||'';document.getElementById('fromBooth').value=state.booths[0]?.id||'';document.getElementById('toBooth').value=state.booths[1]?.id||state.booths[0]?.id||'';fillSelect('transferProduct',state.products);document.getElementById('globalDate').onchange=()=>{autoSaveInventory();document.getElementById('invDate').value=document.getElementById('globalDate').value;document.getElementById('transferViewDate').value=document.getElementById('globalDate').value;renderInventory();renderOrders();renderTransfers();renderDashboard();};document.getElementById('globalBooth').onchange=()=>{document.getElementById('invBooth').value=document.getElementById('globalBooth').value;renderInventory()};document.getElementById('invBooth').onchange=renderInventory;document.getElementById('transferViewDate').onchange=renderTransfers;document.getElementById('invDate').onchange=renderInventory;document.getElementById('invSearch').oninput=renderInventory;renderAll()}
 function renderAll(){renderDashboard();renderInventory();renderProducts();renderBooths();renderTransfers();renderSuppliers();renderOrders();renderCalendar()}
 function renderDashboard(){let d=document.getElementById('globalDate').value||iso(today), sales=0,cost=0,alerts=0;state.booths.forEach(b=>{let day=state.inventory[key(b.id,d)]||{};state.products.forEach(p=>{let r=day[p.id]||{in:0,out:0,waste:0,fresh:{}};let sold=getSold(r),waste=getWaste(r);sales+=sold*(p.price||0); cost+=(sold+waste)*(p.cost||0); if(r.out<=2&&r.in>0)alerts++});});document.getElementById('dashSales').textContent=money(sales);document.getElementById('dashCost').textContent=money(cost);document.getElementById('dashBooths').textContent=state.booths.filter(b=>b.start<=d&&b.end>=d).length;document.getElementById('dashProducts').textContent=state.products.length;document.getElementById('dashAlerts').textContent=alerts;document.getElementById('boothPerformance').innerHTML=state.booths.map(b=>{let day=state.inventory[key(b.id,d)]||{};let s=0;state.products.forEach(p=>{let r=day[p.id]||{};s+=getSold(r)*(p.price||0)});return `<div class="booth"><h3>${esc(b.name)}</h3><div class="small">${esc(b.location)}</div><div class="value">${money(s)}</div><div class="small">${b.open||'-'}–${b.close||'-'} · target ${money(b.target)}</div></div>`}).join('')}
 function slotLevelsFor(product,saved,quantities){
@@ -513,6 +516,7 @@ function renderInventory(){
 
   renderFreezerStock();
   renderSupplierDebtSummary(b,d);
+  try{renderPay()}catch(e){}
 }
 function renderSupplierDebtSummary(booth,date){
   const out=document.getElementById('supplierDebtSummary');
@@ -1047,9 +1051,9 @@ function applyBulkFresh(){
 function renderProducts(){document.getElementById('productBody').innerHTML=state.products.map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td>${money(p.cost||0)}</td><td>${money(p.price||0)}</td><td>${productLevels(p).join(', ')}</td><td class="rowact"><button class="secondary" onclick="openProduct('${p.id}')">Edit</button><button class="secondary" title="Make a copy of this product" onclick="duplicateProduct('${p.id}')">Duplicate</button><button class="secondary danger" onclick="deleteProduct('${p.id}')">Delete</button></td></tr>`).join('')}
 function openProduct(id){let p=state.products.find(x=>x.id===id)||{id:'p'+Date.now(),code:'',name:'',price:0,cost:0,freshness:['B','L1','L2']};openModal(id?'Edit Product':'Add Product',`<div class="formgrid"><label>Code<input id="mCode" value="${esc(p.code)}"></label><label>Cost to buy / unit (IDR) (IDR)<input id="mCost" type="number" min="0" value="${p.cost||0}"></label><label>Sell price / unit (IDR) (IDR)<input id="mPrice" type="number" min="0" value="${p.price||0}"></label><label class="full">Product name<input id="mName" value="${esc(p.name)}"></label><div class="full"><b style="font-size:13px">Freshness levels for this product</b><div class="small" style="margin:2px 0 6px">B is always included. Tick every L level this product can have. These become the lines in Daily Inventory.</div>${freshBoxes(productLevels(p),'pm')}<div class="row" style="margin-top:6px"><button type="button" class="secondary" onclick="setFreshBoxes('pm',['B'])">Only B</button><button type="button" class="secondary" onclick="setFreshBoxes('pm',['B','L1','L2'])">B, L1, L2</button><button type="button" class="secondary" onclick="setFreshBoxes('pm',['B','L1','L2','L3'])">B, L1–L3</button><button type="button" class="secondary" onclick="setFreshBoxes('pm',FRESH_LEVELS)">All</button></div></div></div><br><div class="row"><button class="primary" onclick="saveProduct('${p.id}')">Save</button>${state.products.some(x=>x.id===p.id)?`<div class="grow"></div><button class="secondary danger" onclick="deleteProduct('${p.id}')">Delete product</button>`:''}</div>`)}
 function saveProduct(id){let obj={id,code:document.getElementById('mCode').value,name:document.getElementById('mName').value,price:Number(document.getElementById('mPrice').value)||0,cost:Number(document.getElementById('mCost').value)||0,freshness:readFreshBoxes('pm')};let i=state.products.findIndex(x=>x.id===id);if(i>=0)state.products[i]=obj;else state.products.push(obj);save();closeModal()}
-function renderBooths(){document.getElementById('boothList').innerHTML=state.booths.map(b=>`<div class="booth"><h3>${esc(b.name)}</h3><div>${esc(b.location)}</div><div class="small">${b.start} → ${b.end} · ${b.open}–${b.close}</div><div style="margin-top:9px">${money(b.target)} sales target</div><br><div class="row"><button class="secondary" onclick="openBooth('${b.id}')">Edit</button><button class="secondary" title="Make a copy of this booth" onclick="duplicateBooth('${b.id}')">Duplicate</button></div></div>`).join('')}
-function openBooth(id){let b=state.booths.find(x=>x.id===id)||{id:'b'+Date.now(),name:'',location:'',start:iso(today),end:iso(new Date(today.getTime()+13*864e5)),open:'09:00',close:'21:00',target:0,cost:0};openModal(id?'Edit Booth':'Add Booth',`<div class="formgrid"><label>Name<input id="bn" value="${esc(b.name)}"></label><label>Location<input id="bl" value="${esc(b.location)}"></label><label>Contract start<input id="bs" type="date" value="${b.start}"></label><label>Contract end<input id="be" type="date" value="${b.end}"></label><label>Open time<input id="bo" type="time" value="${b.open}"></label><label>Close time<input id="bc" type="time" value="${b.close}"></label><label>Sales target<input id="bt" type="number" value="${b.target||0}"></label><label>Fixed booth cost<input id="bco" type="number" value="${b.cost||0}"></label></div><br><button class="primary" onclick="saveBooth('${b.id}')">Save</button>`)}
-function saveBooth(id){let b={id,name:bn.value,location:bl.value,start:bs.value,end:be.value,open:bo.value,close:bc.value,target:Number(bt.value)||0,cost:Number(bco.value)||0};let i=state.booths.findIndex(x=>x.id===id);if(i>=0)state.booths[i]=b;else state.booths.push(b);save();closeModal();init()}
+function renderBooths(){document.getElementById('boothList').innerHTML=state.booths.map(b=>`<div class="booth"><h3>${esc(b.name)}</h3><div>${esc(b.location)}</div><div class="small">${b.start} → ${b.end} · ${b.open}–${b.close}</div><div class="small">QRIS fee: ${Number(b.qrisFee)||0}%</div><div style="margin-top:9px">${money(b.target)} sales target</div><br><div class="row"><button class="secondary" onclick="openBooth('${b.id}')">Edit</button><button class="secondary" title="Make a copy of this booth" onclick="duplicateBooth('${b.id}')">Duplicate</button><button class="secondary danger" onclick="deleteBooth('${b.id}')">Delete</button></div></div>`).join('')}
+function openBooth(id){let b=state.booths.find(x=>x.id===id)||{id:'b'+Date.now(),name:'',location:'',start:iso(today),end:iso(new Date(today.getTime()+13*864e5)),open:'09:00',close:'21:00',target:0,cost:0};openModal(id?'Edit Booth':'Add Booth',`<div class="formgrid"><label>Name<input id="bn" value="${esc(b.name)}"></label><label>Location<input id="bl" value="${esc(b.location)}"></label><label>Contract start<input id="bs" type="date" value="${b.start}"></label><label>Contract end<input id="be" type="date" value="${b.end}"></label><label>Open time<input id="bo" type="time" value="${b.open}"></label><label>Close time<input id="bc" type="time" value="${b.close}"></label><label>Sales target<input id="bt" type="number" value="${b.target||0}"></label><label>Fixed booth cost<input id="bco" type="number" value="${b.cost||0}"></label><label>QRIS fee (%) taken from QRIS payments<input id="bq" type="number" min="0" max="100" step="any" value="${b.qrisFee||0}"></label></div><br><div class="row"><button class="primary" onclick="saveBooth('${b.id}')">Save</button>${state.booths.some(x=>x.id===b.id)?`<div class="grow"></div><button class="secondary danger" onclick="deleteBooth('${b.id}')">Delete booth</button>`:''}</div>`)}
+function saveBooth(id){let i=state.booths.findIndex(x=>x.id===id);let b=Object.assign({},i>=0?state.booths[i]:{},{id,name:bn.value,location:bl.value,start:bs.value,end:be.value,open:bo.value,close:bc.value,target:Number(bt.value)||0,cost:Number(bco.value)||0,qrisFee:Math.min(100,Math.max(0,Number(bq.value)||0))});if(i>=0)state.booths[i]=b;else state.booths.push(b);save();closeModal();init()}
 function supplierLocked(s){let created=new Date(s.created);let lock=new Date(created);lock.setDate(lock.getDate()+1);lock.setHours(18,0,0,0);return new Date()>=lock}
 function renderSuppliers(){document.getElementById('supplierBody').innerHTML=state.suppliers.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.contact)}</td><td>${esc(s.notes)}</td><td>${(state.supplierProducts?.[s.id]||[]).map(id=>esc(state.products.find(p=>p.id===id)?.name||'')).filter(Boolean).join(', ')}</td><td>${s.created.slice(0,16).replace('T',' ')}</td><td class="${supplierLocked(s)?'lock':''}">${supplierLocked(s)?'🔒 Locked':'Editable'} ${supplierLocked(s)?'':`<button class="secondary" onclick="openSupplier('${s.id}')">Edit</button>`}</td></tr>`).join('')}
 function openSupplier(id){
@@ -1486,44 +1490,9 @@ function printDailyReport(){
   <div class="cards"><div class="card"><div class="label">SOLD</div><div class="value">${n.sold} pcs</div></div><div class="card"><div class="label">WASTE</div><div class="value">${n.waste} pcs</div></div><div class="card"><div class="label">SALES</div><div class="value">${money(n.revenue)}</div></div><div class="card"><div class="label">PRODUCT COST</div><div class="value">${money(n.cost)}</div></div><div class="card"><div class="label">GROSS PROFIT</div><div class="value">${money(n.gross)}</div></div></div>
   <table><thead><tr><th>Product</th><th>Masuk</th><th>Sisa</th><th>Waste</th><th>Jual</th><th>Sell Price</th><th>Cost</th><th>Revenue</th><th>Profit after Waste</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.in}</td><td>${r.out}</td><td>${r.waste}</td><td>${r.sold}</td><td>${money(r.price)}</td><td>${money(r.cost)}</td><td>${money(r.sold*r.price)}</td><td>${money(r.sold*r.price-(r.sold+r.waste)*r.cost)}</td></tr>`).join('')}</tbody></table>
+  ${printPayExtras(b,d)}
   <p><b>Gross profit:</b> ${money(n.revenue-n.cost)}. Waste is included as a cost and earns no sales.</p>
   <button onclick="window.print()">Print / Save as PDF</button>
-<div class="page" id="allocation">
-  <div class="panel">
-    <h2>Allocation</h2>
-    <p class="small">Allocate received products to booths or freezer. This does not change profit.</p>
-
-    <div class="allocation-form-grid">
-      <label>Product
-        <select>
-          <option>Select product</option>
-        </select>
-      </label>
-
-      <label>Received Quantity
-        <input type="number" value="0">
-      </label>
-    </div>
-
-    <h3>Send Stock</h3>
-    <div class="tablewrap">
-      <table class="table">
-        <tr>
-          <th>Location</th>
-          <th>Quantity</th>
-        </tr>
-        <tr><td>KOKAS</td><td><input type="number" value="0"></td></tr>
-        <tr><td>GI</td><td><input type="number" value="0"></td></tr>
-        <tr><td>PIK</td><td><input type="number" value="0"></td></tr>
-        <tr><td>BSD</td><td><input type="number" value="0"></td></tr>
-        <tr><td>Freezer</td><td><input type="number" value="0"></td></tr>
-      </table>
-    </div>
-
-    <button class="primary">Save Allocation</button>
-  </div>
-</div>
-
 </body></html>`);
   w.document.close();w.focus();
 }
@@ -2054,6 +2023,93 @@ async function copyPageTable(){
   appToast(ok?'Table copied. Paste it into Google Sheets, Excel or WhatsApp.':'Could not copy. Please try again.');
 }
 
+/* ===== Payments (QRIS / cash), supplier amounts in print, delete booth, top pickers ===== */
+function getPay(b,d){state.payments=state.payments||{};return state.payments[key(b,d)]||{qris:0,cash:0}}
+function daySalesTotal(b,d){const day=state.inventory[key(b,d)]||{};let t=0;state.products.forEach(p=>{t+=getSold(day[p.id]||{})*(Number(p.price)||0)});return t}
+function payFigures(b,d){
+  const pay=getPay(b,d),booth=state.booths.find(x=>x.id===b)||{},pct=Number(booth.qrisFee)||0;
+  const qris=Number(pay.qris)||0,cash=Number(pay.cash)||0,fee=Math.round(qris*pct/100),net=qris-fee,sales=daySalesTotal(b,d);
+  return {qris,cash,pct,fee,net,sales,received:cash+net,collected:cash+qris,diff:cash+qris-sales};
+}
+function renderPay(){
+  const b=document.getElementById('invBooth').value,d=document.getElementById('invDate').value;
+  const q=document.getElementById('payQris'),c=document.getElementById('payCash');if(!q||!c)return;
+  const pay=getPay(b,d);
+  if(document.activeElement!==q)q.value=Number(pay.qris)?pay.qris:'';
+  if(document.activeElement!==c)c.value=Number(pay.cash)?pay.cash:'';
+  updatePayInfo();
+}
+function updatePayInfo(){
+  const b=document.getElementById('invBooth').value,d=document.getElementById('invDate').value,el=document.getElementById('payInfo');if(!el)return;
+  const f=payFigures(b,d);
+  const row=(l,v,bold,col)=>`<tr><td>${l}</td><td style="text-align:right;${bold?'font-weight:700;':''}${col?'color:'+col+';':''}">${v}</td></tr>`;
+  const dc=f.diff===0?'#39734a':(f.diff<0?'#a83728':'#8a6d00');
+  el.innerHTML='<div class="tablewrap"><table class="table"><tbody>'
+    +row('Sales from stock (JUAL × selling price)',money(f.sales))
+    +row('Cash',money(f.cash))
+    +row('QRIS (before fee)',money(f.qris))
+    +row('QRIS fee ('+f.pct+'%)','− '+money(f.fee))
+    +row('QRIS you receive (after fee)',money(f.net))
+    +row('Total you receive (cash + QRIS after fee)',money(f.received),true)
+    +row('Cash + QRIS collected vs sales',(f.diff>0?'+':'')+money(f.diff)+(f.diff===0?' (matches)':f.diff<0?' (money short)':' (money over)'),false,dc)
+    +'</tbody></table></div>'+(f.qris>0&&f.pct===0?'<div class="small" style="margin-top:6px">This booth has a QRIS fee of 0%. Set the percentage in the Booths tab (Edit).</div>':'');
+}
+function savePay(){
+  const b=document.getElementById('invBooth').value,d=document.getElementById('invDate').value;if(!b||!d)return;
+  const q=Math.max(0,Number(document.getElementById('payQris').value)||0),c=Math.max(0,Number(document.getElementById('payCash').value)||0);
+  state.payments=state.payments||{};
+  if(q||c)state.payments[key(b,d)]={qris:q,cash:c};else delete state.payments[key(b,d)];
+  saveState();updatePayInfo();
+}
+function supplierDebtRows(b,d){
+  const day=state.inventory[key(b,d)]||{},rows=[];
+  Object.entries(state.supplierProducts||{}).forEach(([sid,products])=>{
+    const sup=state.suppliers.find(x=>x.id===sid);if(!sup)return;
+    let amount=0;const names=[];
+    products.forEach(pid=>{const p=state.products.find(x=>x.id===pid);if(!p)return;const sold=getSold(day[pid]||{});amount+=sold*(Number(p.cost)||0);if(sold>0)names.push(p.name+' ×'+sold)});
+    rows.push({name:sup.name,amount,names});
+  });
+  return rows;
+}
+function printPayExtras(b,d){
+  const th='style="text-align:left"',tr='style="text-align:right"';
+  const rows=supplierDebtRows(b,d).filter(r=>r.amount>0);
+  const total=rows.reduce((a,r)=>a+r.amount,0);
+  let h='<h2>Supplier payments</h2>';
+  h+=rows.length?'<table><thead><tr><th '+th+'>Supplier</th><th '+th+'>Products sold</th><th '+tr+'>Amount to pay</th></tr></thead><tbody>'
+    +rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.names.join(', '))}</td><td ${tr}><b>${money(r.amount)}</b></td></tr>`).join('')
+    +`<tr><td colspan="2"><b>Total to pay suppliers</b></td><td ${tr}><b>${money(total)}</b></td></tr></tbody></table>`
+    :'<div class="muted">No supplier payments for this day.</div>';
+  const f=payFigures(b,d);
+  if(f.qris||f.cash){
+    h+='<h2>Payments received</h2><table><tbody>'
+     +`<tr><td>Cash</td><td ${tr}>${money(f.cash)}</td></tr>`
+     +`<tr><td>QRIS (before fee)</td><td ${tr}>${money(f.qris)}</td></tr>`
+     +`<tr><td>QRIS fee (${f.pct}%)</td><td ${tr}>− ${money(f.fee)}</td></tr>`
+     +`<tr><td>QRIS received (after fee)</td><td ${tr}>${money(f.net)}</td></tr>`
+     +`<tr><td><b>Total received (cash + QRIS after fee)</b></td><td ${tr}><b>${money(f.received)}</b></td></tr></tbody></table>`;
+  }
+  return h;
+}
+function deleteBooth(id){
+  const b=state.booths.find(x=>x.id===id);if(!b)return;
+  if(state.booths.length<=1){alert('You need at least one booth, so the last booth cannot be deleted.');return}
+  if(!confirm('Delete booth "'+b.name+'"?\n\nAll stock, payments and transfers saved for this booth are deleted too. Other booths are not affected.\n\nThis cannot be undone (unless you import a backup).'))return;
+  try{localStorage.setItem('bakeryState_v5_before_delete',JSON.stringify(state))}catch(e){}
+  state.booths=state.booths.filter(x=>x.id!==id);
+  [state.inventory,state.payments].forEach(o=>{Object.keys(o||{}).forEach(k=>{if(k.startsWith(id+'__'))delete o[k]})});
+  Object.values(state.carryover||{}).forEach(day=>Object.values(day||{}).forEach(rec=>{if(rec&&rec.allocations)delete rec.allocations[id]}));
+  state.transfers=(state.transfers||[]).filter(t=>t.from!==id&&t.to!==id);
+  (state.orders||[]).forEach(o=>(o.lines||[]).forEach(l=>{if(Array.isArray(l.allocations))l.allocations=l.allocations.filter(a=>a.boothId!==id)}));
+  save();closeModal();init();appToast('Booth deleted: '+b.name);
+}
+function syncTopPickers(p){
+  const g=document.getElementById('globalDate'),gb=document.getElementById('globalBooth');
+  if(g)g.style.display=(p==='dashboard'||p==='orders')?'':'none';
+  if(gb)gb.style.display='none';
+}
+(function(){const o=nav;nav=function(p){o(p);syncTopPickers(p)};syncTopPickers('dashboard')})();
+
 /* ===== Cloud sync (Firebase) =====
    HOW TO TURN IT ON: replace  null  on the next line with your Firebase config (the { ... } block Firebase gives you).
    While it says null, the website works exactly as before and keeps data only in this browser. */
@@ -2084,7 +2140,7 @@ function cloudNormalize(s){
   s=s&&typeof s==='object'?s:{};
   if(!Array.isArray(s.products))s.products=[];
   if(!Array.isArray(s.booths)||!s.booths.length)s.booths=[{id:'b1',name:'Booth 1',location:'Add location',start:iso(today),end:iso(new Date(today.getTime()+14*864e5)),open:'09:00',close:'21:00',target:0,cost:0}];
-  ['inventory','freezerInventory','supplierProducts','carryover'].forEach(k=>{if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={}});
+  ['inventory','freezerInventory','supplierProducts','carryover','payments'].forEach(k=>{if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={}});
   ['transfers','suppliers','orders'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});
   s.products.forEach(p=>{if(p.cost===undefined)p.cost=0;p.freshness=productLevels(p)});
   return s;
